@@ -7,6 +7,7 @@
 | 파일 | 설명 |
 | --- | --- |
 | `index.html` | 홈페이지 전체 (스타일 포함, 외부 라이브러리 없음) |
+| `assets/` | 일러스트 이미지 (`hero-hardware`, `cap-firmware`, `cap-hardware`, `cap-iot-power`, `cap-automation`; png 원본 + webp 경량본) |
 | `CNAME` | 사용자 도메인 `chorokong.com` |
 | `favicon.svg` | 사이트 아이콘 |
 | `robots.txt` | 검색 로봇 허용 |
