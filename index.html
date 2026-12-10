@@ -77,7 +77,7 @@
     mask-image:radial-gradient(circle at 50% 20%,#000 0%,transparent 78%);
   }
   .hero .wrap{position:relative;z-index:1;max-width:var(--wrap)}
-  .hero-grid{display:grid;grid-template-columns:1.04fr .96fr;gap:clamp(30px,4.5vw,60px);align-items:center}
+  .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(30px,4.5vw,56px);align-items:center}
   .hero-visual{margin:0;position:relative}
   .hero-visual picture{display:block}
   .hero-visual img{
@@ -101,9 +101,9 @@
   }
   .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:#79e2ae}
   .hero h1{
-    font-size:clamp(30px,4.6vw,50px);
+    font-size:clamp(30px,4.3vw,46px);
     font-weight:800;letter-spacing:-0.035em;color:#fff;
-    margin-bottom:20px;
+    margin-bottom:20px;text-wrap:balance;
   }
   .hero h1 em{font-style:normal;color:#8fe9bd}
   .hero p.lead{font-size:clamp(15px,1.7vw,17px);max-width:560px;margin:0 0 32px;color:#bcd9cb}
@@ -138,9 +138,10 @@
   }
   .card:hover{border-color:#bfe0cd;box-shadow:0 18px 42px -26px rgba(16,74,55,.5);transform:translateY(-2px)}
   .card-media{
-    margin:0;position:relative;aspect-ratio:16/9;overflow:hidden;
+    margin:0;position:relative;aspect-ratio:16/9;
     background:#eaf5ef;border-bottom:1px solid var(--line);
   }
+  .card-media-frame{position:absolute;inset:0;overflow:hidden}
   .card-media picture{display:block;height:100%}
   .card-media img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
   .card:hover .card-media img{transform:scale(1.035)}
@@ -258,7 +259,7 @@
       <div class="hero-grid">
         <div class="hero-copy">
           <span class="eyebrow"><span class="dot"></span>Embedded · Hardware · IoT</span>
-          <h1 id="hero-title">아이디어를 <em>동작하는 제품</em>으로<br>만드는 임베디드 개발</h1>
+          <h1 id="hero-title">아이디어를 <em>동작하는 제품</em>으로 만드는 임베디드 개발</h1>
           <p class="lead">
             회로 설계부터 펌웨어, 클라우드 연동과 양산까지 한 흐름으로 다룹니다.
             초록콩은 산업용 제어기와 전력·에너지 장비를 직접 만들어 온 경험으로
@@ -297,11 +298,13 @@
 
         <article class="card">
           <figure class="card-media">
-            <picture>
+            <div class="card-media-frame">
+              <picture>
               <source srcset="assets/cap-firmware.webp" type="image/webp">
               <img src="assets/cap-firmware.png" width="960" height="540" loading="lazy"
                    alt="마이크로컨트롤러 칩에서 로직 신호 파형이 흘러나오는 모습을 표현한 일러스트">
-            </picture>
+              </picture>
+            </div>
             <div class="ico" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="7" y="7" width="10" height="10" rx="2"/>
@@ -320,11 +323,13 @@
 
         <article class="card">
           <figure class="card-media">
-            <picture>
+            <div class="card-media-frame">
+              <picture>
               <source srcset="assets/cap-hardware.webp" type="image/webp">
               <img src="assets/cap-hardware.png" width="960" height="540" loading="lazy"
                    alt="SMD 부품이 실장된 커스텀 PCB 기판과 시제품 보드를 위에서 본 일러스트">
-            </picture>
+              </picture>
+            </div>
             <div class="ico" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2"/>
@@ -343,11 +348,13 @@
 
         <article class="card">
           <figure class="card-media">
-            <picture>
+            <div class="card-media-frame">
+              <picture>
               <source srcset="assets/cap-iot-power.webp" type="image/webp">
               <img src="assets/cap-iot-power.png" width="960" height="540" loading="lazy"
                    alt="태양광 패널과 전기차 충전기, IoT 게이트웨이가 연결된 에너지 관제 구성 일러스트">
-            </picture>
+              </picture>
+            </div>
             <div class="ico" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/>
@@ -365,11 +372,13 @@
 
         <article class="card">
           <figure class="card-media">
-            <picture>
+            <div class="card-media-frame">
+              <picture>
               <source srcset="assets/cap-automation.webp" type="image/webp">
               <img src="assets/cap-automation.png" width="960" height="540" loading="lazy"
                    alt="계측기와 로봇 프로브, 자동 판정 대시보드로 구성된 양산 검사 자동화 일러스트">
-            </picture>
+              </picture>
+            </div>
             <div class="ico" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="4" width="18" height="12" rx="2"/>
