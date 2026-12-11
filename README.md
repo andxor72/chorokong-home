@@ -30,7 +30,8 @@ git push
 `sales/sv-guide/`는 영업 담당자에게만 링크로 전달하는 비노출 다운로드 페이지입니다.
 
 - 주소: `http://chorokong.com/sales/sv-guide/`
-- PDF 교체: `sales/sv-guide/smart-solar-voice-guide-brochure.pdf`(문서형 A4)·`smart-solar-voice-guide-deck.pdf`(발표용 16:9) 파일만 같은 이름으로 바꿔 커밋하면 링크는 그대로다.
+- PDF 교체: `sales/sv-guide/smart-solar-voice-guide-buyer-easy.pdf`(구매담당자용 쉬운 설명서 A4 6쪽)·`smart-solar-voice-guide-brochure.pdf`(문서형 A4)·`smart-solar-voice-guide-deck.pdf`(발표용 16:9) 파일만 같은 이름으로 바꿔 커밋하면 링크는 그대로다.
+- 쉬운 설명서는 `andxor72/sv-esp32` 저장소 `docs/product/구매담당자용_쉬운_설명서.md` 내용을 그대로 A4로 조판했다. 문의처만 `iprotek@naver.com`으로 채웠다.
 - 메인 `index.html`에서 이 경로로 링크를 걸지 않는다. `<meta name="robots" content="noindex, nofollow">`와 `robots.txt`의 `Disallow: /sales/`로 검색 노출을 막는다.
 
 ## 배포
@@ -42,3 +43,7 @@ git push
 ## 연락처
 
 문의 이메일은 `iprotek@naver.com`입니다. 페이지 문의 섹션의 메일 버튼이 이 주소로 연결됩니다.
+
+## 브랜드 표기
+
+초록콩(CHOROKONG)은 임베디드·IoT 전문 기업 아이프로텍(IPROTEK)의 공식 브랜드 및 홍보 페이지다. 이 문구는 메인 `index.html` 히어로(lead 아래 배지)와 푸터에 들어가 있고, `<meta name="description">`에도 포함한다.
