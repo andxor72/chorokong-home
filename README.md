@@ -10,7 +10,8 @@
 | `assets/` | 일러스트 이미지 (`hero-hardware`, `cap-firmware`, `cap-hardware`, `cap-iot-power`, `cap-automation`; png 원본 + webp 경량본) |
 | `CNAME` | 사용자 도메인 `chorokong.com` |
 | `favicon.svg` | 사이트 아이콘 |
-| `robots.txt` | 검색 로봇 허용 |
+| `robots.txt` | 검색 로봇 허용 (`/sales/` 비노출 처리) |
+| `sales/` | 영업 담당자 배포용 비노출 페이지 (`noindex, nofollow`, 메인에서 링크하지 않음) |
 
 ## 수정 방법
 
@@ -23,6 +24,14 @@ git add .
 git commit -m "문구 수정"
 git push
 ```
+
+## 영업용 자료 페이지 (`sales/`)
+
+`sales/sv-guide/`는 영업 담당자에게만 링크로 전달하는 비노출 다운로드 페이지입니다.
+
+- 주소: `http://chorokong.com/sales/sv-guide/`
+- PDF 교체: `sales/sv-guide/smart-solar-voice-guide-brochure.pdf`(문서형 A4)·`smart-solar-voice-guide-deck.pdf`(발표용 16:9) 파일만 같은 이름으로 바꿔 커밋하면 링크는 그대로다.
+- 메인 `index.html`에서 이 경로로 링크를 걸지 않는다. `<meta name="robots" content="noindex, nofollow">`와 `robots.txt`의 `Disallow: /sales/`로 검색 노출을 막는다.
 
 ## 배포
 
