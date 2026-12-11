@@ -30,7 +30,7 @@ git push
 `sales/sv-guide/`는 영업 담당자에게만 링크로 전달하는 비노출 다운로드 페이지입니다.
 
 - 주소: `http://chorokong.com/sales/sv-guide/`
-- PDF 교체: `sales/sv-guide/smart-solar-voice-guide-buyer-easy.pdf`(구매담당자용 쉬운 설명서 A4 6쪽)·`smart-solar-voice-guide-brochure.pdf`(문서형 A4)·`smart-solar-voice-guide-deck.pdf`(발표용 16:9) 파일만 같은 이름으로 바꿔 커밋하면 링크는 그대로다.
+- 파일 교체: `sales/sv-guide/smart-solar-voice-guide-proposal.pptx`(관공서 도입 제안서 Rev. B · 14슬라이드, 원본은 `downloads/스마트_태양광_음성안내기_관공서_도입제안서.pptx`)·`smart-solar-voice-guide-buyer-easy.pdf`(구매담당자용 쉬운 설명서 A4 6쪽) 파일만 같은 이름으로 바꿔 커밋하면 링크는 그대로다. 구버전 `smart-solar-voice-guide-brochure.pdf`·`smart-solar-voice-guide-deck.pdf`는 2026-12-11에 내렸다.
 - 쉬운 설명서는 `andxor72/sv-esp32` 저장소 `docs/product/구매담당자용_쉬운_설명서.md` 내용을 그대로 A4로 조판했다. 문의처만 `iprotek@naver.com`으로 채웠다.
 - 메인 `index.html`에서 이 경로로 링크를 걸지 않는다. `<meta name="robots" content="noindex, nofollow">`와 `robots.txt`의 `Disallow: /sales/`로 검색 노출을 막는다.
 
