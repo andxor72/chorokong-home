@@ -88,9 +88,17 @@
   }
   .card.feature h3{font-size:18px}
   .kind .badge.easy{background:#0e3b2c}
-  .card.feature .list-cols{margin:0 0 20px;padding:0;list-style:none;font-size:13.5px;columns:2;column-gap:26px}
+  .card.feature .list-cols{margin:0;padding:0;list-style:none;font-size:13.5px;columns:2;column-gap:26px}
   .card.feature .list-cols li{break-inside:avoid;padding-left:14px;position:relative;margin:0 0 5px}
   .card.feature .list-cols li::before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:50%;background:#12795a}
+  .feature-main{display:flex;flex-direction:column}
+  .feature-side{background:rgba(18,121,90,.05);border:1px solid #dfeee6;border-radius:12px;padding:18px 20px}
+  .feature-side .side-title{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--green);margin:0 0 10px}
+  @media (min-width:720px){
+    .card.feature{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:start}
+    .card.feature .list-cols{columns:1}
+    .card.feature .btn{align-self:flex-start;padding-left:26px;padding-right:26px}
+  }
   @media (max-width:640px){.card.feature .list-cols{columns:1}}
   .card{
     display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);
@@ -200,24 +208,29 @@
 
       <div class="cards">
         <article class="card feature">
-          <div class="kind"><span class="badge easy">EASY</span><span class="sub" style="margin:0">쉬운 설명서</span></div>
-          <h3>구매담당자용 쉬운 설명서</h3>
-          <p class="sub">구매·계약·행정 담당자가 바로 읽을 수 있게 전문 용어를 풀어 쓴 A4 안내서</p>
-          <ul class="list-cols">
-            <li>한눈에 보기 · 동작 방식</li>
-            <li>설치 장소와 방식 · 장비 구성품</li>
-            <li>관리 방법 · 단계별 도입</li>
-            <li>안전과 개인정보 · 점검과 고장 대응</li>
-            <li>자주 묻는 질문 7가지</li>
-            <li>주요 사양 · 문의처</li>
-          </ul>
-          <div class="meta">
-            <span>A4</span><span>6쪽</span><span>PDF</span><span>약 427KB</span>
+          <div class="feature-main">
+            <div class="kind"><span class="badge easy">EASY</span><span class="sub" style="margin:0">쉬운 설명서</span></div>
+            <h3>구매담당자용 쉬운 설명서</h3>
+            <p class="sub">구매·계약·행정 담당자가 바로 읽을 수 있게 전문 용어를 풀어 쓴 A4 안내서</p>
+            <div class="meta">
+              <span>A4</span><span>6쪽</span><span>PDF</span><span>약 427KB</span>
+            </div>
+            <a class="btn" href="smart-solar-voice-guide-buyer-easy.pdf" download="스마트_태양광_음성안내기_구매담당자용_쉬운설명서.pdf">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M4 20h16"/></svg>
+              PDF 다운로드
+            </a>
           </div>
-          <a class="btn" href="smart-solar-voice-guide-buyer-easy.pdf" download="스마트_태양광_음성안내기_구매담당자용_쉬운설명서.pdf">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M4 20h16"/></svg>
-            PDF 다운로드
-          </a>
+          <div class="feature-side">
+            <p class="side-title">담긴 내용</p>
+            <ul class="list-cols">
+              <li>한눈에 보기 · 동작 방식</li>
+              <li>설치 장소와 방식 · 장비 구성품</li>
+              <li>관리 방법 · 단계별 도입</li>
+              <li>안전과 개인정보 · 점검과 고장 대응</li>
+              <li>자주 묻는 질문 7가지</li>
+              <li>주요 사양 · 문의처</li>
+            </ul>
+          </div>
         </article>
 
         <article class="card">
