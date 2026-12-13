@@ -67,6 +67,18 @@
   .hero h1{font-size:clamp(22px,3.2vw,32px);font-weight:800;letter-spacing:-0.035em;color:#fff;margin-bottom:14px}
   .hero p{margin:0;font-size:clamp(14px,1.6vw,15.5px);color:#bcd9cb;max-width:600px}
   .hero p b{color:#e7f6ee;font-weight:700}
+  .hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
+  .demo-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    padding:12px 19px;border-radius:12px;font-weight:800;font-size:14.5px;letter-spacing:-0.01em;
+    text-decoration:none;color:#08251a;background:#8fe9bd;border:1px solid #8fe9bd;
+    transition:.18s ease;
+  }
+  .demo-btn:hover{background:#b6f3d1;border-color:#b6f3d1;transform:translateY(-1px)}
+  .demo-btn svg{flex:0 0 auto}
+  .cta-note{font-size:11.5px;color:#9fc7b4;line-height:1.5}
+  @media (max-width:420px){.demo-btn{width:100%}}
+
   .facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
   .fact{
     font-size:12.5px;font-weight:600;color:#d7f0e3;
@@ -173,6 +185,10 @@
     <span class="eyebrow"><span class="dot"></span>Sales Kit</span>
     <h1>지능형 태양광 스마트 음성 안내기</h1>
     <p>관공서 · 지자체 도입 제안용 자료입니다. <b>관공서 도입 제안서(최신 Rev. B · AI 클라우드 통합판)</b>와 <b>구매담당자용 쉬운 설명서</b> 두 가지로 준비되어 있으니, 용도에 맞게 내려받아 검토·제안·미팅에 사용하세요.</p>
+    <div class="hero-cta">
+      <a class="demo-btn" href="../sv-demo/">🎙️ 가상 장비 시연하기</a>
+      <span class="cta-note">휴대폰에서 바로 체험 · 설치 없이 음성 안내 재생</span>
+    </div>
     <div class="facts">
       <span class="fact">독립 태양광 · 무일조 10일 구동</span>
       <span class="fact">유동인 동시 3인 추적</span>
@@ -241,6 +257,7 @@
         <h2>영업 배포 안내</h2>
         <ul>
           <li>이 페이지는 <b>검색에 노출되지 않는 영업 담당자용 페이지</b>입니다. 링크는 영업 담당자에게만 전달해 주세요.</li>
+          <li>대면 미팅에서는 <b>가상 장비 시연</b>을 먼저 보여 주세요. 고객 휴대폰으로 열어 보행자 감지와 음성 안내를 직접 체험할 수 있습니다. (<a href="../sv-demo/" style="color:#12795a;font-weight:700">chorokong.com/sales/sv-demo/</a>)</li>
           <li>구매·계약 부서의 사전 검토에는 <b>쉬운 설명서(PDF)</b>, 화면 발표·대면 미팅·결재 설명은 <b>도입 제안서(PPTX)</b>를 사용하세요.</li>
           <li>자료가 갱신되면 <b>같은 링크의 파일이 교체</b>됩니다. 항상 이 페이지에서 최신본을 받으시면 됩니다.</li>
           <li>기관별 맞춤 제안(설치 지점·수량·시범 도입)은 아래 메일로 문의해 주세요.</li>
