@@ -184,6 +184,86 @@
   .section-head h2{font-size:16px;font-weight:800}
   .section-head p{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
 
+  /* ---------- 가상 인원 출입 시뮬레이터 ---------- */
+  .sim{
+    border-radius:20px;padding:16px;border:1px solid #cfe9dc;
+    background:linear-gradient(180deg,#f1faf5 0%,#ffffff 52%);
+    box-shadow:0 26px 48px -34px rgba(13,26,20,.75);
+  }
+  .sim-head h2{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:800}
+  .sim-head p{margin:5px 0 0;font-size:12px;color:var(--muted);line-height:1.6}
+  .sim-head p b{color:var(--green-deep);font-weight:800}
+  .sim-live{
+    display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:800;letter-spacing:.12em;
+    color:#0b6b4f;background:#d9f2e5;border:1px solid #bfe8d5;border-radius:999px;padding:3px 7px;
+  }
+  .sim-live i{width:5px;height:5px;border-radius:50%;background:#12a074;animation:blink 1.6s infinite}
+  .sim-qty{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px}
+  .sim-lbl{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+  .stepper{
+    display:inline-flex;align-items:center;background:#fff;border:1px solid #cfe9dc;
+    border-radius:11px;overflow:hidden;box-shadow:0 8px 16px -14px rgba(13,26,20,.6);
+  }
+  .stp{
+    font:inherit;font-size:17px;font-weight:800;line-height:1;width:36px;height:36px;
+    display:grid;place-items:center;border:0;background:#fff;color:var(--green);cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .stp:hover{background:var(--green-soft)}
+  .stp:disabled{color:#c2d5cc;background:#fff;cursor:default}
+  .qty-val{min-width:48px;text-align:center;font-size:14px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+  .qty-chips{display:inline-flex;gap:6px;flex-wrap:wrap}
+  .qty{
+    font:inherit;font-size:12.5px;font-weight:700;color:var(--green-deep);background:#fff;
+    border:1px solid #d8ece2;border-radius:999px;padding:0 12px;min-height:36px;cursor:pointer;
+    font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;
+    transition:background .16s ease,border-color .16s ease,color .16s ease;
+  }
+  .qty:hover{border-color:#a9e0c8;background:#f4fbf7}
+  .qty.on,.qty.on:hover{background:var(--green);border-color:var(--green);color:#fff;font-weight:800}
+  .sim-acts{display:grid;gap:8px;margin-top:12px}
+  @media (min-width:540px){.sim-acts{grid-template-columns:1fr 1fr}}
+  .act{
+    display:flex;align-items:center;gap:10px;width:100%;font:inherit;text-align:left;color:#fff;
+    border:1px solid transparent;border-radius:14px;padding:11px 12px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;transition:transform .16s ease,filter .16s ease;
+  }
+  .act.up{background:linear-gradient(135deg,#12a074 0%,#0e3b2c 100%);box-shadow:0 18px 30px -24px rgba(18,160,116,.95)}
+  .act.down{background:linear-gradient(135deg,#2f7d99 0%,#0b2f3f 100%);box-shadow:0 18px 30px -24px rgba(47,125,153,.95)}
+  .act:hover{filter:brightness(1.07)}
+  .act:active{transform:scale(.985)}
+  .act:focus-visible{outline:2px solid #79e2ae;outline-offset:2px}
+  .act-ico{
+    flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;font-size:19px;line-height:1;
+    background:rgba(255,255,255,.16);border-radius:10px;
+  }
+  .act-tx{min-width:0}
+  .act-tx strong{display:block;font-size:14.5px;font-weight:800;letter-spacing:-.01em;line-height:1.3}
+  .act-tx small{display:block;font-size:10.5px;opacity:.85;margin-top:1px;line-height:1.4}
+  .sim-read{
+    display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:11px;padding-top:10px;
+    border-top:1px dashed #d9e8df;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;
+  }
+  .sim-read b{display:inline-block;font-size:15px;font-weight:800;color:var(--ink)}
+  .sim-read .tot{color:var(--green-deep);font-weight:800}
+  .sim-read .tot b{color:var(--green)}
+  .sim-read .last{margin-left:auto;font-size:10.5px;color:#8a9b93}
+  .sim-read .last.on{color:var(--green);font-weight:700}
+  .cell-val span{display:inline-block}
+  .cell-sub #totalCount{display:inline-block;font-weight:800;color:#e9faf1}
+  .bump{animation:bump .78s cubic-bezier(.2,.9,.2,1);--hl:#0f9c73;--glow:rgba(18,160,116,.45)}
+  .device .bump{--hl:#c8ffe4;--glow:rgba(121,226,174,.8)}
+  @keyframes bump{
+    0%{transform:scale(1)}
+    28%{transform:scale(1.34);color:var(--hl);text-shadow:0 0 12px var(--glow)}
+    100%{transform:scale(1)}
+  }
+  .cell.flash{animation:cellflash .9s ease-out}
+  @keyframes cellflash{
+    0%{background:rgba(121,226,174,.24);border-color:rgba(121,226,174,.55)}
+    100%{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.07)}
+  }
+
   /* ---------- presets ---------- */
   .presets{display:grid;gap:9px}
   @media (min-width:560px){.presets{grid-template-columns:1fr 1fr}}
@@ -373,13 +453,13 @@
             <div class="cell-val">-3.8 <em>℃</em></div>
             <div class="cell-sub">습도 62% · 결빙 위험 없음</div>
           </div>
-          <div class="cell">
+          <div class="cell" id="cellFlow">
             <div class="cell-top">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M16 4.5a3 3 0 0 1 0 5.8"/><path d="M18 14.5a6 6 0 0 1 3 5.3V21"/></svg>
               <span>통행량</span>
             </div>
             <div class="cell-val sm"><span id="upCount">12</span><em>상행</em>·<span id="downCount">9</span><em>하행</em></div>
-            <div class="cell-sub">오늘 누적 · 레이더 A 집계</div>
+            <div class="cell-sub">총 유동인구 <span id="totalCount">21</span>명 · 레이더 A</div>
           </div>
         </div>
 
@@ -388,6 +468,7 @@
           <span class="chip" id="chipB">레이더 B · 저전력</span>
           <span class="chip" id="chipDist">거리 —</span>
           <span class="chip" id="chipSlot">슬롯 guide_up</span>
+          <span class="chip amber" id="chipMt" hidden>다중 표적</span>
         </div>
 
         <div class="speakerline">
@@ -398,7 +479,52 @@
     </div>
   </section>
 
-  <!-- ============ 2. 시연 시나리오 ============ -->
+  <!-- ============ 2. 가상 인원 출입 시뮬레이션 ============ -->
+  <section>
+    <div class="wrap">
+      <div class="sim">
+        <div class="sim-head">
+          <h2>가상 인원 출입<span class="sim-live"><i></i>SIM</span></h2>
+          <p>인원을 고르고 <b>입장</b>·<b>퇴장</b>을 누르면 레이더가 다중 표적으로 인식해 유동인구를 누적하고, 해당 방향 안내 방송이 자동으로 나갑니다.</p>
+        </div>
+
+        <div class="sim-qty">
+          <span class="sim-lbl">출입 인원</span>
+          <div class="stepper">
+            <button type="button" class="stp" id="qtyMinus" aria-label="인원 1명 줄이기">−</button>
+            <span class="qty-val" id="qtyVal" aria-live="polite">1명</span>
+            <button type="button" class="stp" id="qtyPlus" aria-label="인원 1명 늘리기">+</button>
+          </div>
+          <div class="qty-chips" id="qtyChips" role="group" aria-label="인원 빠른 선택">
+            <button type="button" class="qty on" data-n="1" aria-pressed="true">1명</button>
+            <button type="button" class="qty" data-n="2" aria-pressed="false">2명</button>
+            <button type="button" class="qty" data-n="3" aria-pressed="false">3명</button>
+            <button type="button" class="qty" data-n="5" aria-pressed="false">5명</button>
+          </div>
+        </div>
+
+        <div class="sim-acts">
+          <button type="button" class="act up" id="simIn">
+            <span class="act-ico" aria-hidden="true">🚶</span>
+            <span class="act-tx"><strong>입장(상행) 출입</strong><small>상행 +N · guide_up 안내 방송</small></span>
+          </button>
+          <button type="button" class="act down" id="simOut">
+            <span class="act-ico" aria-hidden="true">🥾</span>
+            <span class="act-tx"><strong>퇴장(하행) 출입</strong><small>하행 +N · guide_down 안내 방송</small></span>
+          </button>
+        </div>
+
+        <div class="sim-read">
+          <span>상행 <b id="simUp">12</b></span>
+          <span>하행 <b id="simDown">9</b></span>
+          <span class="tot">총 유동인구 <b id="simTotal">21</b>명</span>
+          <span class="last" id="simLast">아직 출입 없음</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. 시연 시나리오 ============ -->
   <section>
     <div class="wrap">
       <div class="section-head">
@@ -410,7 +536,7 @@
     </div>
   </section>
 
-  <!-- ============ 3. 직접 멘트 입력 ============ -->
+  <!-- ============ 4. 직접 멘트 입력 ============ -->
   <section>
     <div class="wrap">
       <div class="card">
@@ -430,7 +556,7 @@
     </div>
   </section>
 
-  <!-- ============ 4. 로그 ============ -->
+  <!-- ============ 5. 로그 ============ -->
   <section>
     <div class="wrap">
       <div class="card">
@@ -588,6 +714,42 @@
   var upEl = $('upCount'), downEl = $('downCount'), dbEl = $('dbVal');
 
   var S = { state:'idle', up:12, down:9, sleeping:false };
+
+  /* ---------------- 유동인구 집계 ---------------- */
+  var totalCountEl = $('totalCount'), cellFlow = $('cellFlow');
+  var chipMt = $('chipMt');
+  var simUpEl = $('simUp'), simDownEl = $('simDown'), simTotalEl = $('simTotal'), simLastEl = $('simLast');
+
+  function bumpEl(el){
+    if (!el) return;
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+  }
+  function flowTotal(){ return S.up + S.down; }
+  function renderFlow(){
+    upEl.textContent = String(S.up);
+    downEl.textContent = String(S.down);
+    if (totalCountEl) totalCountEl.textContent = String(flowTotal());
+    if (simUpEl) simUpEl.textContent = String(S.up);
+    if (simDownEl) simDownEl.textContent = String(S.down);
+    if (simTotalEl) simTotalEl.textContent = String(flowTotal());
+    return flowTotal();
+  }
+  function addFlow(dirKey, n){
+    if (dirKey === 'up'){ S.up += n; } else { S.down += n; }
+    renderFlow();
+    bumpEl(dirKey === 'up' ? upEl : downEl);
+    bumpEl(totalCountEl);
+    bumpEl(simTotalEl);
+    if (cellFlow){
+      cellFlow.classList.remove('flash');
+      void cellFlow.offsetWidth;
+      cellFlow.classList.add('flash');
+    }
+    return flowTotal();
+  }
+  function flowLabel(dirKey){ return (dirKey === 'up') ? '입장' : '퇴장'; }
 
   var TEXT = {
     idle:     ['대기 중', '레이더 A 상시 감시 · 보행자 감지 시 자동 방송'],
@@ -771,6 +933,9 @@
   function startRun(sc, text){
     var manual = (S.state === 'cooldown');
     var wasSleeping = S.sleeping;
+    var n = Math.max(1, Math.round(sc.count || 1));
+    var multi = n > 1;
+    var flowWord = (sc.dirKey === 'up') ? '상행' : '하행';
 
     if (run){
       run.timers.forEach(clearTimeout);
@@ -797,16 +962,34 @@
     }
 
     if (wasSleeping){ log('sleep', '딥슬립 해제 — 표적 감지로 웨이크업 (복귀 0.18초)'); }
-    if (manual){ log('sys', '관리자 수동 방송 · 쿨다운 해제'); }
+    if (manual){ log('sys', sc.sim ? '새 보행자 무리 감지 · 쿨다운 자동 해제' : '관리자 수동 방송 · 쿨다운 해제'); }
 
     /* 1) 감지 */
-    setState('detect', '보행자 감지! ' + sc.dist.toFixed(1) + ' m 접근', '방향 추정 중 · 레이더 ' + sc.side);
+    setState('detect',
+      (multi ? '다중 표적 감지! ' + n + '명' : '보행자 감지!') + ' · ' + sc.dist.toFixed(1) + ' m',
+      multi ? '레이더 ' + sc.side + ' · 다중 표적 ' + n + '명 동시 추적' : '방향 추정 중 · 레이더 ' + sc.side);
     chipSlot.textContent = '슬롯 ' + sc.slot;
-    chipA.textContent = '레이더 A · 추적 중';
+    chipA.textContent = multi ? '레이더 A · 다중 표적 ' + n : '레이더 A · 추적 중';
     chipA.className = 'chip on';
     chipB.textContent = (sc.side === 'B') ? '레이더 B · 기동' : '레이더 B · 저전력';
     chipB.className = 'chip' + (sc.side === 'B' ? ' on' : '');
-    log('radar', '레이더 ' + sc.side + ' · 표적 감지 ' + sc.dist.toFixed(1) + ' m (10 Hz 트랙)');
+    if (multi){
+      chipMt.hidden = false;
+      chipMt.textContent = '표적 ' + n + '명 · 다중 추적';
+      chipMt.className = 'chip amber';
+    } else {
+      chipMt.hidden = true;
+      chipMt.className = 'chip';
+    }
+    log('radar', '레이더 ' + sc.side + ' · ' + (multi ? '다중 표적 ' + n + '명 감지 ' : '표적 감지 ') + sc.dist.toFixed(1) + ' m (10 Hz 트랙)');
+
+    /* 1-1) 시뮬레이터 버튼은 누른 즉시 집계 */
+    if (sc.countNow && !sc.counted){
+      var tNow = addFlow(sc.dirKey, n);
+      log('radar', '방향 확정: ' + sc.dirLabel + ' · 통행량 ' + flowWord + ' +' + n + '명');
+      log('radar', '보행자 ' + n + '명 감지 (' + flowLabel(sc.dirKey) + ') -> 유동인구 누적 ' + tNow + '명');
+      sc.counted = true;
+    }
 
     /* 2) 알림음 + 음성 — 버튼 클릭(사용자 제스처) 안에서 즉시 호출 */
     chime(sc.chime);
@@ -837,7 +1020,7 @@
       var d = d0 - (d0 - 1.8) * p;
       chipDist.textContent = '거리 ' + d.toFixed(1) + ' m';
       chipDist.className = 'chip amber';
-      if (S.state === 'detect'){ elMain.textContent = '보행자 감지! ' + d.toFixed(1) + ' m 접근'; }
+      if (S.state === 'detect'){ elMain.textContent = multi ? ('다중 표적 ' + n + '명 · ' + d.toFixed(1) + ' m 접근') : ('보행자 감지! ' + d.toFixed(1) + ' m 접근'); }
       if (p < 1){
         requestAnimationFrame(approach);
       } else {
@@ -852,9 +1035,10 @@
 
     /* 4) 방향 확정 · 통행량 */
     at(950, function(){
-      log('radar', '방향 확정: ' + sc.dirLabel + ' · 통행량 ' + (sc.dirKey === 'up' ? '상행' : '하행') + ' +1');
-      if (sc.dirKey === 'up'){ S.up += 1; upEl.textContent = String(S.up); }
-      else { S.down += 1; downEl.textContent = String(S.down); }
+      if (sc.counted) return;
+      var total = addFlow(sc.dirKey, n);
+      log('radar', '방향 확정: ' + sc.dirLabel + ' · 통행량 ' + flowWord + ' +' + n + '명');
+      log('radar', '보행자 ' + n + '명 감지 (' + flowLabel(sc.dirKey) + ') -> 유동인구 누적 ' + total + '명');
     });
 
     /* 5) 방송 상태로 전환 */
@@ -893,6 +1077,8 @@
     chipA.className = 'chip';
     chipB.textContent = '레이더 B · 저전력';
     chipB.className = 'chip';
+    chipMt.hidden = true;
+    chipMt.className = 'chip';
 
     log('done', '방송 완료 (약 ' + Math.round(r.est) + '초) · 쿨다운 시작');
     startCooldown();
@@ -937,7 +1123,67 @@
     }, txt);
   });
 
+  /* ---------------- 가상 인원 출입 시뮬레이터 ---------------- */
+  var SIM_TEXT = {
+    up: '안녕하세요. 등산로 입구 안내입니다. 지금 입산하시는 구간은 급경사와 낙석 위험 구역입니다. 서로 간격을 유지하시고 난간을 잡고 천천히 이동해 주세요. 산불 예방을 위해 인화물질 반입과 흡연, 취사는 금지되어 있습니다. 안전한 산행 되시길 바랍니다.',
+    down: '수고하셨습니다. 지금 하산하시는 구간입니다. 노면이 미끄러울 수 있으니 바위와 나무뿌리 구간에서는 발밑을 잘 살피고 천천히 내려오세요. 해가 지기 전에 하산을 마치시고, 어두워질 것에 대비해 손전등을 준비해 주세요. 안전하게 귀가하시길 바랍니다.'
+  };
+  var QTY = { n:1, min:1, max:20 };
+  var qtyValEl = $('qtyVal'), qtyChipsEl = $('qtyChips');
+
+  function setQty(n){
+    n = Math.round(Number(n));
+    if (isNaN(n)) n = 1;
+    if (n < QTY.min) n = QTY.min;
+    if (n > QTY.max) n = QTY.max;
+    QTY.n = n;
+    qtyValEl.textContent = n + '명';
+    var chips = qtyChipsEl.querySelectorAll('.qty');
+    for (var i = 0; i < chips.length; i++){
+      var on = (Number(chips[i].getAttribute('data-n')) === n);
+      if (on){ chips[i].classList.add('on'); } else { chips[i].classList.remove('on'); }
+      chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    $('qtyMinus').disabled = (n <= QTY.min);
+    $('qtyPlus').disabled = (n >= QTY.max);
+  }
+  setQty(1);
+
+  $('qtyMinus').addEventListener('click', function(){ setQty(QTY.n - 1); });
+  $('qtyPlus').addEventListener('click', function(){ setQty(QTY.n + 1); });
+  qtyChipsEl.addEventListener('click', function(e){
+    var el = e.target;
+    while (el && el !== qtyChipsEl && !el.classList.contains('qty')){ el = el.parentNode; }
+    if (!el || el === qtyChipsEl) return;
+    setQty(el.getAttribute('data-n'));
+  });
+
+  function simRun(dirKey){
+    var isUp = (dirKey === 'up');
+    var n = QTY.n;
+    markPlaying(null);
+    startRun({
+      slot: isUp ? 'guide_up' : 'guide_down',
+      side: isUp ? 'A' : 'B',
+      dirKey: dirKey,
+      dirLabel: isUp ? '상행(입산)' : '하행(하산)',
+      dist: isUp ? 4.2 : 3.6,
+      chime: isUp ? 'ding' : 'soft',
+      net: false,
+      count: n,
+      countNow: true,
+      sim: true
+    }, SIM_TEXT[dirKey]);
+    if (simLastEl){
+      simLastEl.textContent = (isUp ? '입장' : '퇴장') + ' ' + n + '명 · 누적 ' + flowTotal() + '명 · ' + clock();
+      simLastEl.className = 'last on';
+    }
+  }
+  $('simIn').addEventListener('click', function(){ simRun('up'); });
+  $('simOut').addEventListener('click', function(){ simRun('down'); });
+
   /* ---------------- 부팅 ---------------- */
+  renderFlow();
   setState('idle', TEXT.idle[0], TEXT.idle[1]);
   log('sys', '부팅 완료 · ESP32-S3 · 시뮬레이터 v1.0');
   setTimeout(function(){ log('sys', '태양광 충전 중 18.4 V · 배터리 92% (LiFePO4 12.8 V)'); }, 350);
