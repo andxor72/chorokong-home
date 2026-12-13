@@ -1053,9 +1053,9 @@
       (multi ? '다중 표적 감지! ' + n + '명' : '보행자 감지!') + ' · ' + sc.dist.toFixed(1) + ' m',
       multi ? '레이더 ' + sc.side + ' · 다중 표적 ' + n + '명 동시 추적' : '방향 추정 중 · 레이더 ' + sc.side);
     chipSlot.textContent = '슬롯 ' + sc.slot;
-    chipA.textContent = multi ? '레이더 A · 다중 표적 ' + n : '레이더 A · 추적 중';
-    chipA.className = 'chip on';
-    chipB.textContent = (sc.side === 'B') ? '레이더 B · 기동' : '레이더 B · 저전력';
+    chipA.textContent = (sc.side === 'B') ? '레이더 A · 상시 감시' : (multi ? '레이더 A · 다중 표적 ' + n : '레이더 A · 추적 중');
+    chipA.className = 'chip' + (sc.side === 'B' ? '' : ' on');
+    chipB.textContent = (sc.side === 'B') ? (multi ? '레이더 B · 다중 표적 ' + n : '레이더 B · 기동') : '레이더 B · 저전력';
     chipB.className = 'chip' + (sc.side === 'B' ? ' on' : '');
     if (multi){
       chipMt.hidden = false;
@@ -1309,6 +1309,14 @@
     clearPlaying();
     if (synth){ try { synth.cancel(); } catch(e){} }
     setAudio(false);
+    chipDist.textContent = '거리 —';
+    chipDist.className = 'chip';
+    chipA.textContent = '레이더 A · 상시 감시';
+    chipA.className = 'chip';
+    chipB.textContent = '레이더 B · 저전력';
+    chipB.className = 'chip';
+    chipMt.hidden = true;
+    chipMt.className = 'chip';
 
     var ans = pttAnswer(q);
     var est = Math.max(3, ans.length / 5);
