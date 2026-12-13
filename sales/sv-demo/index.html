@@ -46,6 +46,12 @@
     font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--green);
     background:var(--green-soft);border:1px solid #cfe9dc;border-radius:999px;padding:5px 11px;white-space:nowrap;
   }
+  .tag .tag-x{display:inline} 
+  @media (max-width:420px){
+    .tag{font-size:10.5px;padding:4px 9px;letter-spacing:.02em}
+    .tag .tag-x{display:none}
+    .brand small{font-size:9px;letter-spacing:.1em}
+  }
 
   /* ---------- hero ---------- */
   .hero{
@@ -153,7 +159,7 @@
   .cell-val em{font-style:normal;font-size:11px;font-weight:700;color:#a2c6b3;margin-left:2px}
   .cell-val.sm{font-size:14.5px}
   .cell-val.sm em{margin:0 3px 0 2px}
-  .cell-sub{font-size:10px;color:#8fb3a2;margin-top:1px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cell-sub{font-size:10px;color:#8fb3a2;margin-top:1px;line-height:1.45;overflow-wrap:anywhere}
   .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.1);margin-top:7px;overflow:hidden}
   .bar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#2fae7e,#8aeabb)}
   .bar.solar i{animation:flow 3.4s ease-in-out infinite}
@@ -220,9 +226,9 @@
   .card-desc{margin:0 0 11px;font-size:12.5px;color:var(--muted);line-height:1.6}
 
   textarea{
-    width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);
+    width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);
     border:1px solid var(--line);border-radius:12px;padding:11px 12px;resize:vertical;
-    min-height:82px;line-height:1.6;
+    min-height:86px;line-height:1.6;
   }
   textarea::placeholder{color:#9db0a7}
   textarea:focus{outline:none;border-color:#8fd3b5;box-shadow:0 0 0 3px rgba(18,121,90,.1);background:#fff}
@@ -288,7 +294,7 @@
       </svg>
       <span>CHOROKONG<small>IPROTEK · LIVE DEMO</small></span>
     </a>
-    <span class="tag">가상 시연 · 외부 비공개</span>
+    <span class="tag">가상 시연<span class="tag-x"> · 외부 비공개</span></span>
   </div>
 </div>
 
@@ -636,7 +642,9 @@
     ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx2d.clearRect(0, 0, w, h);
     var now = Date.now();
-    var active = now < waveUntil;
+    var speaking = false;
+    try { speaking = !!(synth && synth.speaking); } catch(e){}
+    var active = speaking || now < waveUntil;
     var t = now / 1000;
     var bw = w / N;
     for (var i = 0; i < N; i++){
