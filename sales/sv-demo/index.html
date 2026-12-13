@@ -264,6 +264,54 @@
     100%{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.07)}
   }
 
+  /* ---------- PTT 양방향 질의응답 ---------- */
+  .ptt-btn{
+    display:flex;align-items:center;gap:13px;width:100%;font:inherit;text-align:left;cursor:pointer;
+    border:1px solid #1b8b68;border-radius:18px;padding:15px 16px;color:#fff;
+    background:linear-gradient(135deg,#12795a 0%,#0b3b2c 100%);
+    box-shadow:0 22px 34px -26px rgba(11,59,44,.95);
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+    user-select:none;-webkit-user-select:none;transition:transform .16s ease,box-shadow .2s ease;
+  }
+  .ptt-btn:active{transform:scale(.99)}
+  .ptt-btn:focus-visible{outline:2px solid var(--green-deep);outline-offset:2px}
+  .ptt-ico{
+    flex:0 0 auto;width:52px;height:52px;display:grid;place-items:center;font-size:26px;line-height:1;
+    background:rgba(255,255,255,.16);border-radius:50%;transition:background .2s ease;
+  }
+  .ptt-tx{min-width:0}
+  .ptt-tx strong{display:block;font-size:16px;font-weight:800;letter-spacing:-.015em;line-height:1.3}
+  .ptt-tx small{display:block;font-size:11.5px;opacity:.86;margin-top:2px;line-height:1.45}
+  .ptt-btn.is-live{
+    background:linear-gradient(135deg,#d93636 0%,#7d1414 100%);border-color:#ff8a8a;
+    animation:pttpulse 1.15s infinite;
+  }
+  .ptt-btn.is-live .ptt-ico{background:rgba(255,255,255,.28);animation:blink .9s infinite}
+  @keyframes pttpulse{
+    0%{box-shadow:0 0 0 0 rgba(217,54,54,.55),0 22px 34px -26px rgba(125,20,20,.95)}
+    70%{box-shadow:0 0 0 15px rgba(217,54,54,0),0 22px 34px -26px rgba(125,20,20,.95)}
+    100%{box-shadow:0 0 0 0 rgba(217,54,54,0),0 22px 34px -26px rgba(125,20,20,.95)}
+  }
+  .ptt-status{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;font-weight:700;color:var(--muted);line-height:1.5}
+  .ptt-status.live{color:#c22c2c}
+  .ptt-status.warn{color:#8a5a05}
+  .ptt-status.ok{color:var(--green)}
+  .q-examples{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:11px}
+  .q-examples-lbl{font-size:10.5px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin-right:2px}
+  .ex{
+    font:inherit;font-size:11.5px;font-weight:700;color:var(--green-deep);background:#fff;
+    border:1px solid #d3ecdf;border-radius:999px;padding:0 11px;min-height:34px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;transition:background .16s ease,border-color .16s ease;
+  }
+  .ex:hover{background:var(--green-soft);border-color:#a9e0c8}
+  .ex:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .ptt-talk{display:grid;gap:8px;margin-top:12px}
+  .ptt-talk[hidden]{display:none}
+  .bubble{font-size:13px;line-height:1.6;border-radius:14px;padding:10px 13px;max-width:94%;overflow-wrap:anywhere}
+  .bubble.me{justify-self:end;background:var(--green-soft);border:1px solid #cfe9dc;color:var(--green-deep);font-weight:700}
+  .bubble.ai{justify-self:start;background:#fff;border:1px solid var(--line);color:var(--body);box-shadow:0 12px 22px -20px rgba(13,26,20,.6)}
+  .bubble.ai b{color:var(--green-deep)}
+
   /* ---------- presets ---------- */
   .presets{display:grid;gap:9px}
   @media (min-width:560px){.presets{grid-template-columns:1fr 1fr}}
@@ -556,7 +604,43 @@
     </div>
   </section>
 
-  <!-- ============ 5. 로그 ============ -->
+  <!-- ============ 5. PTT 양방향 질의응답 ============ -->
+  <section>
+    <div class="wrap">
+      <div class="card">
+        <div class="card-head">
+          <h2>🎙️ PTT 음성 질의응답</h2>
+          <span class="card-tag">양방향</span>
+        </div>
+        <p class="card-desc">장비 앞에서 <b>PTT 버튼</b>을 누르고 말하면 AI 비서가 한국어 음성으로 바로 답합니다. 실제 장비에서는 LTE로 서버에 질의하는 기능입니다.</p>
+
+        <button type="button" class="ptt-btn" id="pttBtn">
+          <span class="ptt-ico" aria-hidden="true">🎙️</span>
+          <span class="ptt-tx">
+            <strong>PTT 버튼 누르고 말하기</strong>
+            <small id="pttHint">누르면 질문 시작</small>
+          </span>
+        </button>
+        <div class="ptt-status" id="pttStatus">버튼을 누르고 있으면 듣습니다 · 짧게 누르면 계속 듣기</div>
+
+        <div class="q-examples" id="pttChips">
+          <span class="q-examples-lbl">예시 질문</span>
+          <button type="button" class="ex" data-q="정상까지 얼마나 걸려요?">정상까지 얼마나 걸려요?</button>
+          <button type="button" class="ex" data-q="일몰 시간과 하산 코스 알려줘">일몰 시간과 하산 코스 알려줘</button>
+          <button type="button" class="ex" data-q="근처에 화장실이나 대피소 있어?">근처에 화장실이나 대피소 있어?</button>
+          <button type="button" class="ex" data-q="현재 기온이랑 날씨 어때?">현재 기온이랑 날씨 어때?</button>
+        </div>
+
+        <div class="ptt-talk" id="pttTalk" hidden>
+          <div class="bubble me" id="pttQ"></div>
+          <div class="bubble ai" id="pttA" hidden></div>
+        </div>
+        <p class="hint">음성은 이 기기에서만 처리됩니다. 마이크 권한을 허용하지 않았거나 음성 인식을 지원하지 않는 브라우저에서는 옆의 예시 질문을 눌러 체험할 수 있습니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. 로그 ============ -->
   <section>
     <div class="wrap">
       <div class="card">
@@ -1181,6 +1265,210 @@
   }
   $('simIn').addEventListener('click', function(){ simRun('up'); });
   $('simOut').addEventListener('click', function(){ simRun('down'); });
+
+  /* ---------------- PTT 양방향 질의응답 ---------------- */
+  var pttBtn = $('pttBtn'), pttStatusEl = $('pttStatus'), pttHintEl = $('pttHint');
+  var pttTalkEl = $('pttTalk'), pttQEl = $('pttQ'), pttAEl = $('pttA'), pttChipsEl = $('pttChips');
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var rec = null, pttListening = false, pttToggle = false, pressAt = 0, holding = false;
+  var heardText = '', pttSeq = 0;
+
+  function setPttStatus(msg, cls){
+    pttStatusEl.textContent = msg;
+    pttStatusEl.className = 'ptt-status' + (cls ? ' ' + cls : '');
+  }
+  function squawk(){
+    if (!audio()) return;
+    tone(1180, 0, 0.07, 0.10, 'square');
+    tone(1180, 0.10, 0.07, 0.10, 'square');
+    tone(1560, 0.24, 0.13, 0.10, 'square');
+  }
+  function pttAnswer(q){
+    var s = String(q || '').replace(/\s+/g, ' ');
+    if (/일몰|하산|노을|해가|어두|밤|야간/.test(s)){
+      return '오늘 일몰 시각은 오후 5시 18분입니다. 안전을 위해 4시 30분 전에는 하산하시기 바랍니다.';
+    }
+    if (/화장실|대피소|쉼터|쉬어|음수대/.test(s)){
+      return '500미터 전방 쉼터에 간이 화장실과 무인 대피소가 마련되어 있습니다.';
+    }
+    if (/정상|전망대|얼마나|몇\s*분|시간|거리|걸리/.test(s)){
+      return '네, 현재 제1전망대 위치이며 정상까지는 약 45분 소요됩니다. 암릉 구간이 있으니 안전에 유의하세요.';
+    }
+    return '네, 스마트 안내기 AI 비서입니다. 안전 산행을 위해 지정된 등산로를 이용해 주세요.';
+  }
+
+  function pttAsk(q){
+    q = String(q || '').replace(/\s+/g, ' ').trim();
+    if (q.length < 2){
+      setPttStatus('질문을 들지 못했습니다. 버튼을 다시 누르거나 예시 질문을 눌러 주세요.', 'warn');
+      return;
+    }
+    if (run){ run.timers.forEach(clearTimeout); run.finished = true; run = null; }
+    if (coolTimer){ clearInterval(coolTimer); coolTimer = null; }
+    clearSleep();
+    clearPlaying();
+    if (synth){ try { synth.cancel(); } catch(e){} }
+    setAudio(false);
+
+    var ans = pttAnswer(q);
+    var est = Math.max(3, ans.length / 5);
+    var mine = ++pttSeq;
+
+    pttQEl.textContent = '사용자 질문: “' + q + '”';
+    pttAEl.textContent = '';
+    pttAEl.hidden = true;
+    pttTalkEl.hidden = false;
+    setPttStatus('질문을 서버로 보내고 답변을 준비하는 중…', 'live');
+    log('msg', '사용자 질문: “' + q + '”');
+    log('net', '[PTT] LTE · 음성 인식 → AI 서버 질의 (0.24s)');
+    squawk();
+
+    setTimeout(function(){
+      if (mine !== pttSeq) return;
+      pttAEl.innerHTML = '<b>안내기</b><br>' + ans.replace(/</g, '&lt;');
+      pttAEl.hidden = false;
+      log('net', '[PTT 음성 질의응답] 질문: ' + q + ' -> 답변: ' + ans + ' (LTE 서버 전송 0.24s)');
+      setState('speak', '음성 질의응답 · 답변 송출 중', 'PTT 세션 · 3W 스피커');
+      setAudio(true);
+      waveBurst(est);
+      speak(ans, function(ev){
+        if (mine !== pttSeq) return;
+        if (ev === 'start'){
+          setAudio(true);
+          waveBurst(est);
+          setPttStatus('답변을 음성으로 송출하는 중입니다', 'ok');
+        } else if (ev === 'silent'){
+          setPttStatus('이 브라우저는 음성 합성을 지원하지 않아 답변을 글로 표시했습니다', 'warn');
+        } else if (ev === 'end' || ev === 'error'){
+          pttDone(mine);
+        }
+      });
+      setTimeout(function(){ pttDone(mine); }, (est * 1.6 + 4) * 1000);
+    }, 520);
+  }
+
+  function pttDone(mine){
+    if (mine !== pttSeq) return;
+    pttSeq += 1;
+    setAudio(false);
+    setPttStatus('답변 완료 · 다시 버튼을 눌러 질문할 수 있습니다', 'ok');
+    if (S.state === 'speak' || S.state === 'detect'){
+      setState('idle', TEXT.idle[0], TEXT.idle[1]);
+      armSleep();
+    }
+  }
+
+  function pttStart(){
+    if (pttListening) return;
+    audio();
+    pttBtn.classList.add('is-live');
+    pttHintEl.textContent = '🔴 듣고 있습니다... 말씀하세요';
+    setPttStatus('🔴 듣고 있습니다... 말씀하세요', 'live');
+    clearSleep();
+    if (!SR){
+      pttListening = false;
+      pttBtn.classList.remove('is-live');
+      pttHintEl.textContent = '누르면 질문 시작';
+      setPttStatus('이 브라우저는 마이크 음성 인식을 지원하지 않습니다 — 옆의 예시 질문을 눌러 주세요.', 'warn');
+      return;
+    }
+    heardText = '';
+    pttListening = true;
+    try {
+      rec = new SR();
+      rec.lang = 'ko-KR';
+      rec.interimResults = false;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = function(e){
+        var t = '';
+        try { t = e.results[0][0].transcript || ''; } catch(err){ t = ''; }
+        if (t) heardText = t;
+      };
+      rec.onerror = function(e){
+        var code = (e && e.error) ? e.error : '';
+        if (code === 'not-allowed' || code === 'service-not-allowed'){
+          setPttStatus('마이크 권한이 없습니다 — 옆의 예시 질문을 눌러 주세요.', 'warn');
+        } else if (code === 'no-speech'){
+          setPttStatus('음성을 듣지 못했습니다 — 다시 누르거나 예시 질문을 눌러 주세요.', 'warn');
+        } else if (code !== 'aborted'){
+          setPttStatus('음성 인식을 시작할 수 없습니다 — 예시 질문을 눌러 주세요.', 'warn');
+        }
+        pttListening = false;
+        pttToggle = false;
+        pttBtn.classList.remove('is-live');
+        pttHintEl.textContent = '누르면 질문 시작';
+      };
+      rec.start();
+    } catch(err){
+      pttListening = false;
+      pttBtn.classList.remove('is-live');
+      pttHintEl.textContent = '누르면 질문 시작';
+      setPttStatus('음성 인식을 시작할 수 없습니다 — 예시 질문을 눌러 주세요.', 'warn');
+    }
+  }
+
+  function pttEnd(){
+    if (!pttListening) return;
+    pttListening = false;
+    pttToggle = false;
+    pttBtn.classList.remove('is-live');
+    pttHintEl.textContent = '누르면 질문 시작';
+    if (rec){ try { rec.stop(); } catch(e){} }
+    setPttStatus('인식한 말을 정리하는 중…', 'live');
+    setTimeout(function(){
+      var q = heardText;
+      heardText = '';
+      rec = null;
+      if (q){
+        setPttStatus('질문을 인식했습니다', 'ok');
+        pttAsk(q);
+      } else {
+        setPttStatus('음성을 듣지 못했습니다 — 다시 누르거나 예시 질문을 눌러 주세요.', 'warn');
+      }
+    }, 650);
+  }
+
+  function pttDown(){
+    if (pttListening && pttToggle){ pttEnd(); return; }
+    if (pttListening) return;
+    pressAt = Date.now();
+    holding = true;
+    pttStart();
+  }
+  function pttUp(){
+    if (!holding) return;
+    holding = false;
+    var held = Date.now() - pressAt;
+    if (held >= 350){
+      pttEnd();
+    } else if (pttListening){
+      pttToggle = true;
+      setPttStatus('🔴 듣고 있습니다... 말씀을 마치면 버튼을 한 번 더 눌러 주세요', 'live');
+    }
+  }
+
+  if (window.PointerEvent){
+    pttBtn.addEventListener('pointerdown', function(e){ if (e.button === 0 || e.pointerType !== 'mouse'){ e.preventDefault(); pttDown(); } });
+    pttBtn.addEventListener('pointerup', function(){ pttUp(); });
+    pttBtn.addEventListener('pointercancel', function(){ pttUp(); });
+    pttBtn.addEventListener('pointerleave', function(){ pttUp(); });
+  } else {
+    pttBtn.addEventListener('touchstart', function(e){ e.preventDefault(); pttDown(); }, { passive:false });
+    pttBtn.addEventListener('touchend', function(e){ e.preventDefault(); pttUp(); });
+    pttBtn.addEventListener('mousedown', function(){ pttDown(); });
+    pttBtn.addEventListener('mouseup', function(){ pttUp(); });
+  }
+
+  pttChipsEl.addEventListener('click', function(e){
+    var el = e.target;
+    while (el && el !== pttChipsEl && !el.classList.contains('ex')){ el = el.parentNode; }
+    if (!el || el === pttChipsEl) return;
+    var q = el.getAttribute('data-q') || el.textContent;
+    if (pttListening){ pttListening = false; pttToggle = false; pttBtn.classList.remove('is-live'); if (rec){ try { rec.abort(); } catch(err){} } rec = null; }
+    pttHintEl.textContent = '누르면 질문 시작';
+    pttAsk(q);
+  });
 
   /* ---------------- 부팅 ---------------- */
   renderFlow();
