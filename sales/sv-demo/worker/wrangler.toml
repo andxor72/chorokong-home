@@ -8,6 +8,12 @@ compatibility_date = "2026-12-14"
 # 모델을 바꾸려면 GEMINI_MODEL 값만 고쳐 다시 deploy 합니다.
 #   gemini-3.5-flash-lite (기본, 빠르고 무료 티어) / gemini-4-hydrogen (더 똑똑하지만 느릴 수 있음)
 
+# 실행 지역 고정: 방문자가 홍콩(HKG) 등 Gemini 미지원 지역 엣지로 붙으면
+# Gemini 가 400 "User location is not supported" 로 거절한다(2026-12-14 확인).
+# 서울 GCP 리전 근처에서 실행하도록 둔다.
+[placement]
+region = "gcp:asia-northeast3"
+
 [vars]
 ALLOWED_ORIGIN = "https://chorokong.com"
 GEMINI_MODEL = "gemini-3.5-flash-lite"

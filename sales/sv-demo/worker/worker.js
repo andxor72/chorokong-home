@@ -86,6 +86,9 @@ export default {
     try {
       answer = await askGemini(env, question, contextText);
     } catch (err) {
+      // 원인 확인용 서버 로그(wrangler tail). 방문자에게는 보내지 않고, 키는 들어 있지 않다.
+      console.log('upstream error', (err && err.message) || String(err),
+        'colo=' + ((request.cf && request.cf.colo) || '?'));
       const status = (err && err.status) || 502;
       return json({
         error: (err && err.code) || 'upstream',
