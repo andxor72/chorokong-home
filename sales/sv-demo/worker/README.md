@@ -5,7 +5,7 @@
 
 ## 사장님이 하실 일 (5줄)
 
-1. 키 발급 — https://aistudio.google.com/apikey → `Create API key` → 키 복사
+1. 키 발급 — https://aistudio.google.com/apikey → `Create API key` → 키 복사 (이미 키가 있으면 이 줄은 건너뜀)
 2. 이 폴더에서 — `npx wrangler login` (처음 한 번, 브라우저 승인)
 3. 키 등록 — `npx wrangler secret put GEMINI_API_KEY` → 붙여넣고 Enter
 4. 배포 — `npx wrangler deploy` → 마지막 줄 주소 `https://sv-demo-ai.<계정>.workers.dev` 확인
