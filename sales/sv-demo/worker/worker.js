@@ -1,9 +1,11 @@
 /**
  * SV 데모 PTT 답변용 얇은 프록시 — Cloudflare Worker
  * ---------------------------------------------------------------------------
- * 하는 일은 하나입니다.
+ * 하는 일은 둘입니다.
  *   POST  { question: "...", context: {...} }   →   { answer: "..." }
+ *   GET   /tts?text=...                        →   audio/mpeg (한국어 음성, Google 번역 TTS 중계)
  * Gemini 키는 이 코드에 없습니다. Worker secret `GEMINI_API_KEY` 에서 읽습니다.
+ * /tts 는 키가 없어도 동작합니다(키 없이도 시연 페이지의 직접 입력·PTT 답변 소리가 보장됩니다).
  *
  * 배포·키 등록 순서는 같은 폴더의 README.md 를 보세요.
  * 키 없이도 이 파일은 문법적으로 그대로 동작하며, 호출하면 500 no-key 를 돌려줍니다.
@@ -18,6 +20,14 @@ const MAX_CONTEXT_BYTES = 8000;  // 함께 보내는 현장 정보 크기 제한
 const RATE_PER_MIN = 20;         // IP당 분당 호출 수
 const MAX_ANSWER = 600;          // 돌려줄 답변 길이 상한(글자)
 const GEMINI_TIMEOUT_MS = 5000;  // Gemini 응답 대기(프론트 타임아웃 6초보다 짧게)
+
+/* 고정 멘트가 아닌 문장(직접 입력·PTT 답변)을 한국어 음성으로 바꿔 주는 /tts 경로.
+   Google 번역 TTS 를 그대로 중계합니다. 키가 필요 없고, 오디오만 돌려줍니다. */
+const TTS_MAX_TEXT = 200;        // Google TTS q 파라미터 한도(글자)
+const TTS_RATE_PER_MIN = 60;     // IP당 분당 /tts 호출 수
+const TTS_TIMEOUT_MS = 6000;     // Google 응답 대기
+const TTS_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
+  '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
 /* 시스템 지시는 프론트가 아니라 여기에 둡니다(방문자가 볼 수 없게). */
 const SYSTEM_PROMPT = [
@@ -48,6 +58,16 @@ export default {
         return new Response(null, { status: 403, headers: cors });
       }
       return new Response(null, { status: 204, headers: cors });
+    }
+
+    /* GET /tts?text=... — 직접 입력·PTT 답변을 한국어 MP3 로 바꿔 준다.
+       Origin 검사는 하지 않습니다. <audio> 로 부르면 브라우저가 Origin 을 보내지 않기 때문입니다.
+       (POST / 의 Gemini 경로는 아래에서 그대로 Origin 검사를 합니다.) */
+    if (request.method === 'GET') {
+      const pathname = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
+      if (pathname === '/tts') {
+        return handleTts(request, cors);
+      }
     }
 
     if (request.method !== 'POST') {
@@ -110,6 +130,81 @@ export default {
     );
   }
 };
+
+/* --------------------------------- TTS ----------------------------------- */
+
+async function handleTts(request, cors) {
+  const url = new URL(request.url);
+  const raw = String(url.searchParams.get('text') || '');
+  if (!raw.trim()) {
+    return json({ error: 'text-required' }, 400, cors);
+  }
+  if (raw.length > TTS_MAX_TEXT) {
+    return json({ error: 'text-too-long', max: TTS_MAX_TEXT }, 400, cors);
+  }
+
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if (ttsOverLimit(ip)) {
+    return json({ error: 'rate-limited' }, 429, cors);
+  }
+
+  const text = clean(raw, TTS_MAX_TEXT);
+  let buf;
+  try {
+    const res = await fetchWithTimeout(ttsUrl(text), {
+      headers: {
+        'User-Agent': TTS_UA,
+        'Accept': 'audio/mpeg,*/*',
+        'Accept-Language': 'ko-KR,ko;q=0.9',
+        'Referer': 'https://translate.google.com/'
+      }
+    }, TTS_TIMEOUT_MS);
+    if (!res.ok) {
+      const err = new Error('tts ' + res.status);
+      err.status = 502;
+      err.code = 'tts-' + res.status;
+      throw err;
+    }
+    buf = await res.arrayBuffer();
+  } catch (err) {
+    console.log('tts upstream error', (err && err.message) || String(err),
+      'colo=' + ((request.cf && request.cf.colo) || '?'));
+    return json({ error: (err && err.code) || 'tts-upstream' }, 502, cors);
+  }
+
+  if (!buf || buf.byteLength < 512) {
+    return json({ error: 'tts-empty' }, 502, cors);
+  }
+
+  const headers = Object.assign({}, cors, {
+    'Content-Type': 'audio/mpeg',
+    'Content-Length': String(buf.byteLength),
+    'Cache-Control': 'public, max-age=86400'
+  });
+  return new Response(buf, { status: 200, headers: headers });
+}
+
+function ttsUrl(text) {
+  return 'https://translate.google.com/translate_tts?ie=UTF-8' +
+    '&q=' + encodeURIComponent(text) + '&tl=ko&client=tw-ob';
+}
+
+const ttsHits = new Map();
+
+function ttsOverLimit(ip) {
+  const minute = Math.floor(Date.now() / 60000);
+  const key = ip + '|' + minute;
+  const n = (ttsHits.get(key) || 0) + 1;
+  ttsHits.set(key, n);
+  if (ttsHits.size > 4000) {
+    const stale = [];
+    ttsHits.forEach(function (v, k) {
+      if (k.slice(k.lastIndexOf('|') + 1) !== String(minute)) stale.push(k);
+    });
+    for (let i = 0; i < stale.length; i++) ttsHits.delete(stale[i]);
+  }
+  return n > TTS_RATE_PER_MIN;
+}
 
 /* ------------------------------- Gemini ---------------------------------- */
 
@@ -199,7 +294,7 @@ function allowedOrigins(env) {
 
 function corsHeaders(origin, allowed) {
   const h = {
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '600',
     'Cache-Control': 'no-store',

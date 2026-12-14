@@ -5,6 +5,7 @@ Worker 를 배포하지 못할 때 PC에서 바로 띄워 시험하는 용도입
 
     GEMINI_API_KEY=발급받은키 python3 proxy.py
     → http://127.0.0.1:8787  (POST {question, context} → {answer})
+    → http://127.0.0.1:8787/tts?text=안녕하세요  (audio/mpeg — 한국어 음성)
 
 주의: chorokong.com 은 https 라서, 로컬 http 프록시는 실제 사이트에 연결되지 않습니다
 (브라우저가 혼합 콘텐츠로 막습니다). 로컬에서 index.html 을 직접 열어 시험할 때만 쓰세요.
@@ -17,6 +18,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -28,6 +30,16 @@ MAX_CONTEXT_BYTES = 8000
 MAX_ANSWER = 600
 RATE_PER_MIN = 20
 GEMINI_TIMEOUT = 5.0
+
+# /tts — 직접 입력·PTT 답변을 한국어 음성으로 (worker.js 와 같은 규칙)
+TTS_MAX_TEXT = 200
+TTS_RATE_PER_MIN = 60
+TTS_TIMEOUT = 6.0
+TTS_URL = "https://translate.google.com/translate_tts?ie=UTF-8&q={q}&tl=ko&client=tw-ob"
+TTS_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+)
 
 SYSTEM_PROMPT = "\n".join([
     "너는 등산로 입구에 설치된 '지능형 태양광 스마트 음성 안내기'의 AI 안내원이다.",
@@ -100,6 +112,7 @@ class Config:
         ).split(",")
         self.allowed = [o.strip() for o in self.allowed if o.strip()]
         self._hits = {}
+        self._tts_hits = {}
         self._lock = threading.Lock()
 
     def origin_allowed(self, origin):
@@ -119,6 +132,16 @@ class Config:
             if len(self._hits) > 4000:
                 self._hits = {k: v for k, v in self._hits.items() if k[1] == minute}
         return n > RATE_PER_MIN
+
+    def tts_over_limit(self, ip):
+        minute = int(time.time() // 60)
+        key = ("tts", ip, minute)
+        with self._lock:
+            n = self._tts_hits.get(key, 0) + 1
+            self._tts_hits[key] = n
+            if len(self._tts_hits) > 4000:
+                self._tts_hits = {k: v for k, v in self._tts_hits.items() if k[2] == minute}
+        return n > TTS_RATE_PER_MIN
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -166,7 +189,57 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        path = self.path.split("?", 1)[0].rstrip("/") or "/"
+        if path == "/tts":
+            self._tts()
+            return
         self._send(405, {"error": "method-not-allowed"}, self._cors(self._origin()))
+
+    def _tts(self):
+        origin = self._origin()
+        cors = self._cors(origin)
+        params = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query, keep_blank_values=True)
+        raw = (params.get("text") or [""])[0]
+        if not raw.strip():
+            self._send(400, {"error": "text-required"}, cors)
+            return
+        if len(raw) > TTS_MAX_TEXT:
+            self._send(400, {"error": "text-too-long", "max": TTS_MAX_TEXT}, cors)
+            return
+        if self.config.tts_over_limit(self.client_address[0]):
+            self._send(429, {"error": "rate-limited"}, cors)
+            return
+
+        text = clean(raw, TTS_MAX_TEXT)
+        url = TTS_URL.format(q=urllib.parse.quote(text, safe=""))
+        req = urllib.request.Request(url, headers={
+            "User-Agent": TTS_UA,
+            "Accept": "audio/mpeg,*/*",
+            "Accept-Language": "ko-KR,ko;q=0.9",
+            "Referer": "https://translate.google.com/",
+        })
+        try:
+            with urllib.request.urlopen(req, timeout=TTS_TIMEOUT) as res:
+                data = res.read()
+        except urllib.error.HTTPError as err:
+            self._send(502, {"error": "tts-%d" % err.code}, cors)
+            return
+        except Exception as err:  # 시간 초과·연결 실패
+            self._send(502, {"error": "tts-upstream", "detail": type(err).__name__}, cors)
+            return
+        if len(data) < 512:
+            self._send(502, {"error": "tts-empty"}, cors)
+            return
+
+        headers = dict(cors)
+        headers["Content-Type"] = "audio/mpeg"
+        headers["Cache-Control"] = "public, max-age=86400"
+        self.send_response(200)
+        for k, v in headers.items():
+            self.send_header(k, v)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def do_POST(self):
         started = time.time()

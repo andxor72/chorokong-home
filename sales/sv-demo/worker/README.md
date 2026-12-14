@@ -18,6 +18,14 @@
 - AI 가 실패하거나 6초를 넘기면 로그에 `[AI] 답변을 받지 못해 기본 답변으로 대체 (timeout)` 한 줄이 남고,
   곧바로 미리 써 둔 답변이 송출됩니다. 시연은 멈추지 않습니다.
 
+## 음성 변환 `/tts` (키 필요 없음)
+
+- `GET /tts?text=...` → `audio/mpeg`. 직접 입력·PTT 답변처럼 미리 만들 수 없는 문장을 한국어 음성으로 돌려줍니다.
+  Google 번역 TTS(`tl=ko`, `client=tw-ob`)를 그대로 중계하며, Gemini 키가 없어도 동작합니다.
+- 글자 수 상한 200자(넘으면 400), 빈 값 400, IP당 분당 60회. `proxy.py` 도 같은 경로를 제공합니다.
+- 확인: `curl -s -o t.mp3 -w "%{http_code} %{content_type}\n" "https://sv-demo-ai.<계정>.workers.dev/tts?text=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94"`
+  → `200 audio/mpeg`. 재배포(`npx wrangler deploy`) 한 번이면 함께 올라갑니다.
+
 ## 참고
 
 - **모델**: `wrangler.toml` 의 `GEMINI_MODEL` (기본 `gemini-3.5-flash-lite`, 무료 티어). `gemini-404`/`429` 가 나오면
