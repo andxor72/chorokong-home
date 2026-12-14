@@ -59,6 +59,7 @@
   .nav{display:flex;gap:26px;font-size:14px;font-weight:600}
   .nav a{text-decoration:none;color:var(--body)}
   .nav a:hover{color:var(--green)}
+  .nav .nav-sm{display:none}
 
   /* hero */
   .hero{
@@ -125,6 +126,8 @@
   .btn-primary:hover{background:#aef3d0;transform:translateY(-1px)}
   .btn-ghost{border-color:rgba(255,255,255,.32);color:#e7f6ee}
   .btn-ghost:hover{border-color:rgba(255,255,255,.62);background:rgba(255,255,255,.06)}
+  .btn-line{border-color:#bfe0cd;background:var(--paper);color:var(--green)}
+  .btn-line:hover{border-color:var(--green);background:var(--green-soft);transform:translateY(-1px)}
 
   .facts{display:flex;flex-wrap:wrap;gap:14px 44px;margin-top:44px;padding-top:24px;border-top:1px solid rgba(255,255,255,.14)}
   .fact b{display:block;font-size:15px;font-weight:700;color:#fff;letter-spacing:-0.01em}
@@ -180,6 +183,7 @@
   .app .num{font-size:12px;font-weight:800;letter-spacing:.12em;color:#9ab3a7;display:block;margin-bottom:8px}
   .app h3{font-size:15.5px;font-weight:800;margin-bottom:6px}
   .app p{margin:0;font-size:13.5px;color:var(--muted)}
+  .product-link{margin:28px 0 0}
 
   /* process */
   .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:22px}
@@ -235,6 +239,8 @@
     .site-header .wrap{height:60px}
     .nav{gap:16px;font-size:13px}
     .nav a.hide-sm{display:none}
+    .nav .nav-full{display:none}
+    .nav .nav-sm{display:inline}
     .facts{gap:12px 28px;margin-top:32px}
     .cards{grid-template-columns:1fr}
     .contact{border-radius:20px}
@@ -262,6 +268,7 @@
       <a href="#capabilities">기술 분야</a>
       <a href="#fields" class="hide-sm">적용 분야</a>
       <a href="#process" class="hide-sm">진행 방식</a>
+      <a href="sales/sv-guide/"><span class="nav-full">스마트 음성안내기</span><span class="nav-sm">음성안내기</span></a>
       <a href="#contact">문의</a>
     </nav>
   </div>
@@ -484,6 +491,9 @@
           <p>계측기 세팅과 측정·판정·기록을 자동화하는 양산용 소프트웨어.</p>
         </div>
       </div>
+      <p class="product-link">
+        <a class="btn btn-line" href="sales/sv-guide/">스마트 음성 안내기 — 제품 소개 · 시연 보기</a>
+      </p>
     </div>
   </section>
 
