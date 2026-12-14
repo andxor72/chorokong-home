@@ -59,7 +59,7 @@
   .nav{display:flex;gap:26px;font-size:14px;font-weight:600}
   .nav a{text-decoration:none;color:var(--body)}
   .nav a:hover{color:var(--green)}
-  .nav .nav-sm{display:none}
+  .only-sm{display:none}
 
   /* hero */
   .hero{
@@ -239,8 +239,8 @@
     .site-header .wrap{height:60px}
     .nav{gap:16px;font-size:13px}
     .nav a.hide-sm{display:none}
-    .nav .nav-full{display:none}
-    .nav .nav-sm{display:inline}
+    .only-lg{display:none}
+    .only-sm{display:inline}
     .facts{gap:12px 28px;margin-top:32px}
     .cards{grid-template-columns:1fr}
     .contact{border-radius:20px}
@@ -268,7 +268,7 @@
       <a href="#capabilities">기술 분야</a>
       <a href="#fields" class="hide-sm">적용 분야</a>
       <a href="#process" class="hide-sm">진행 방식</a>
-      <a href="sales/sv-guide/"><span class="nav-full">스마트 음성안내기</span><span class="nav-sm">음성안내기</span></a>
+      <a href="sales/sv-guide/"><span class="only-lg">스마트 음성안내기</span><span class="only-sm">음성안내기</span></a>
       <a href="#contact">문의</a>
     </nav>
   </div>
@@ -492,7 +492,7 @@
         </div>
       </div>
       <p class="product-link">
-        <a class="btn btn-line" href="sales/sv-guide/">스마트 음성 안내기 — 제품 소개 · 시연 보기</a>
+        <a class="btn btn-line" href="sales/sv-guide/"><span class="only-lg">스마트 음성 안내기 — 제품 소개 · 시연 보기</span><span class="only-sm">제품 소개 · 시연 보기</span></a>
       </p>
     </div>
   </section>
