@@ -635,7 +635,7 @@
           <div class="bubble me" id="pttQ"></div>
           <div class="bubble ai" id="pttA" hidden></div>
         </div>
-        <p class="hint">음성은 이 기기에서만 처리됩니다. 마이크 권한을 허용하지 않았거나 음성 인식을 지원하지 않는 브라우저에서는 옆의 예시 질문을 눌러 체험할 수 있습니다.</p>
+        <p class="hint" id="pttHintNote">음성은 이 기기에서만 처리됩니다. 마이크 권한을 허용하지 않았거나 음성 인식을 지원하지 않는 브라우저에서는 옆의 예시 질문을 눌러 체험할 수 있습니다.</p>
       </div>
     </div>
   </section>
@@ -678,6 +678,18 @@
 <script>
 (function(){
   'use strict';
+
+  /* ===============================================================
+     AI 연결 설정 — 고칠 곳은 이 한 곳입니다.
+     ---------------------------------------------------------------
+     AI_ENDPOINT 가 비어 있으면  : 아래 pttAnswer() 의 미리 써 둔 답변
+     AI_ENDPOINT 에 주소가 있으면  : POST {question, context} → {answer}
+       예) var AI_ENDPOINT = "https://sv-demo-ai.example.workers.dev";
+     Gemini 키는 이 파일에 넣지 않습니다(프록시 서버의 secret 에 둡니다).
+     실패·타임아웃(6초)·빈 응답이면 조용히 미리 써 둔 답변으로 돌아갑니다.
+     =============================================================== */
+  var AI_ENDPOINT = "";
+  var AI_TIMEOUT_MS = 6000;
 
   function $(id){ return document.getElementById(id); }
   function pad(n){ return (n < 10 ? '0' : '') + n; }
@@ -1300,6 +1312,54 @@
     return '네, 스마트 안내기 AI 비서입니다. 안전 산행을 위해 지정된 등산로를 이용해 주세요.';
   }
 
+  /* AI 에 함께 보내는 현장 상황 — 화면에 보이는 값과 같게 유지합니다. */
+  function pttContext(){
+    return {
+      device: '지능형 태양광 스마트 음성 안내기 (SV-ESP32 · SN-0007 · 등산로 입구)',
+      time: clock(),
+      weather: { temp_c: -3.8, humidity_pct: 62, condition: '맑고 건조 · 결빙 위험 없음', sunset: '17:18' },
+      traffic: { up: S.up, down: S.down, total: flowTotal() },
+      power: { solar_charge_v: 18.4, battery_pct: 92, battery: 'LiFePO4 12.8 V', no_sun_days: 11 },
+      radar: '24 GHz · 레이더 A 상시 감시 / 레이더 B 저전력 대기',
+      guide: {
+        shelter: '500 m 전방 쉼터 — 간이 화장실·무인 대피소',
+        summit: '현재 제1전망대 부근, 정상까지 약 45분 (암릉 구간 주의)',
+        notice: '급경사·낙석 위험 구역, 산불 예방을 위해 인화물질 반입·흡연·취사 금지'
+      }
+    };
+  }
+
+  /* 프록시에 질문을 보내고 {answer} 를 받아 옵니다. 실패는 사유와 함께 reject. */
+  function aiAsk(q){
+    return new Promise(function(resolve, reject){
+      if (typeof fetch !== 'function'){ reject({ reason: 'no-fetch' }); return; }
+      var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+      var timer = setTimeout(function(){
+        if (ctrl){ try { ctrl.abort(); } catch(e){} }
+        reject({ reason: 'timeout' });
+      }, AI_TIMEOUT_MS);
+      var startedAt = Date.now();
+      var opts = {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q, context: pttContext() })
+      };
+      if (ctrl) opts.signal = ctrl.signal;
+      fetch(AI_ENDPOINT, opts).then(function(res){
+        if (!res.ok) throw { reason: 'http ' + res.status };
+        return res.json();
+      }).then(function(data){
+        clearTimeout(timer);
+        var ans = (data && typeof data.answer === 'string') ? data.answer.trim() : '';
+        if (!ans) throw { reason: 'empty' };
+        resolve({ answer: ans.slice(0, 400), ms: Date.now() - startedAt });
+      }).catch(function(err){
+        clearTimeout(timer);
+        reject((err && err.reason) ? err : { reason: 'network' });
+      });
+    });
+  }
+
   function pttAsk(q){
     q = String(q || '').replace(/\s+/g, ' ').trim();
     if (q.length < 2){
@@ -1321,9 +1381,9 @@
     chipMt.hidden = true;
     chipMt.className = 'chip';
 
-    var ans = pttAnswer(q);
-    var est = Math.max(3, ans.length / 5);
     var mine = ++pttSeq;
+    var startedAt = Date.now();
+    var replied = false;
 
     pttQEl.textContent = '사용자 질문: “' + q + '”';
     pttAEl.textContent = '';
@@ -1331,14 +1391,18 @@
     pttTalkEl.hidden = false;
     setPttStatus('질문을 서버로 보내고 답변을 준비하는 중…', 'live');
     log('msg', '사용자 질문: “' + q + '”');
-    log('net', '[PTT] LTE · 음성 인식 → AI 서버 질의 (0.24s)');
+    log('net', AI_ENDPOINT ? '[PTT] LTE · 음성 인식 → AI 프록시 질의' : '[PTT] LTE · 음성 인식 → AI 서버 질의 (0.24s)');
     squawk();
 
-    setTimeout(function(){
-      if (mine !== pttSeq) return;
+    /* 응답 도착 시 답변을 표시하고 송출합니다. 시연이 끊기지 않도록 폴백도 같은 길로 들어옵니다. */
+    function deliver(ans, src, ms){
+      if (replied || mine !== pttSeq) return;
+      replied = true;
+      var est = Math.max(3, ans.length / 5);
       pttAEl.innerHTML = '<b>안내기</b><br>' + ans.replace(/</g, '&lt;');
       pttAEl.hidden = false;
-      log('net', '[PTT 음성 질의응답] 질문: ' + q + ' -> 답변: ' + ans + ' (LTE 서버 전송 0.24s)');
+      log('net', '[PTT 음성 질의응답] 질문: ' + q + ' -> 답변: ' + ans +
+        (src === 'ai' ? ' (Gemini 프록시 ' + (ms / 1000).toFixed(2) + 's)' : ' (LTE 서버 전송 0.24s)'));
       setState('speak', '음성 질의응답 · 답변 송출 중', 'PTT 세션 · 3W 스피커');
       setAudio(true);
       waveBurst(est);
@@ -1355,7 +1419,22 @@
         }
       });
       setTimeout(function(){ pttDone(mine); }, (est * 1.6 + 4) * 1000);
-    }, 520);
+    }
+    function deliverAfter(ms, fn){
+      setTimeout(fn, Math.max(0, ms - (Date.now() - startedAt)));
+    }
+
+    if (AI_ENDPOINT){
+      aiAsk(q).then(function(r){
+        deliverAfter(520, function(){ deliver(r.answer, 'ai', r.ms); });
+      }).catch(function(err){
+        var why = (err && err.reason) ? err.reason : 'fail';
+        log('net', '[AI] 답변을 받지 못해 기본 답변으로 대체 (' + why + ')');
+        deliverAfter(520, function(){ deliver(pttAnswer(q), 'preset'); });
+      });
+    } else {
+      setTimeout(function(){ deliver(pttAnswer(q), 'preset'); }, 520);
+    }
   }
 
   function pttDone(mine){
@@ -1480,6 +1559,11 @@
     pttHintEl.textContent = '누르면 질문 시작';
     pttAsk(q);
   });
+
+  /* AI 프록시를 켜면 화면 안내 문구를 사실에 맞게 바꿉니다. */
+  if (AI_ENDPOINT && $('pttHintNote')){
+    $('pttHintNote').textContent = '음성 인식은 이 기기에서 하고, 질문은 AI 서버(Google Gemini)로 보내 답변을 만듭니다. 질문에 필요한 현장 값(기온·통행량 등)만 함께 보냅니다.';
+  }
 
   /* ---------------- 부팅 ---------------- */
   renderFlow();

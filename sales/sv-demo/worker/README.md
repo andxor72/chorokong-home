@@ -1,0 +1,30 @@
+# SV 데모 PTT — Gemini 프록시 (Cloudflare Worker)
+
+시연 페이지 `sales/sv-demo/index.html` 의 PTT 질문을 실제 Gemini 답변으로 바꾸는 얇은 프록시입니다.
+키는 이 폴더에 없습니다. Worker secret 으로만 넣습니다.
+
+## 사장님이 하실 일 (5줄)
+
+1. 키 발급 — https://aistudio.google.com/apikey → `Create API key` → 키 복사
+2. 이 폴더에서 — `npx wrangler login` (처음 한 번, 브라우저 승인)
+3. 키 등록 — `npx wrangler secret put GEMINI_API_KEY` → 붙여넣고 Enter
+4. 배포 — `npx wrangler deploy` → 마지막 줄 주소 `https://sv-demo-ai.<계정>.workers.dev` 확인
+5. 연결 — `sales/sv-demo/index.html` 의 `var AI_ENDPOINT = "";` 에 그 주소를 넣고 저장 → 커밋·푸시
+
+## 확인 방법
+
+- 키를 넣기 전에도 페이지는 지금과 똑같이 동작합니다(`AI_ENDPOINT` 가 비어 있으면 미리 써 둔 답변).
+- 주소를 넣은 뒤 예시 질문을 누르면 로그에 `(Gemini 프록시 0.83s)` 처럼 실제 응답 시간이 남습니다.
+- AI 가 실패하거나 6초를 넘기면 로그에 `[AI] 답변을 받지 못해 기본 답변으로 대체 (timeout)` 한 줄이 남고,
+  곧바로 미리 써 둔 답변이 송출됩니다. 시연은 멈추지 않습니다.
+
+## 참고
+
+- **모델**: `wrangler.toml` 의 `GEMINI_MODEL` (기본 `gemini-3.5-flash-lite`, 무료 티어). `gemini-404`/`429` 가 나오면
+  AI Studio 모델 목록에서 지금 동작하는 이름으로 바꿔 다시 `deploy` 하면 됩니다.
+- **CORS**: `https://chorokong.com` 만 허용합니다. 다른 주소에서 시험하려면 `ALLOWED_ORIGIN` 에 쉼표로 추가.
+- **레이트 리밋**: IP당 분당 20회 (`worker.js` 의 `RATE_PER_MIN`). Gemini 무료 티어의 하루 요청 한도도 함께 보세요.
+- **모두의 AI 로 바꿀 때**: 이 Worker 를 그대로 두고 새 API 를 부르도록 `askGemini()` 만 고치거나,
+  새 프록시가 `{"answer": "..."}` 를 돌려주면 프론트의 `AI_ENDPOINT` 주소만 바꾸면 됩니다.
+- **Cloudflare 계정이 없을 때**: 무료 계정을 만들거나, 같은 폴더의 `proxy.py` (로컬 대안)를 쓰세요.
+  `proxy.py` 는 http 라서 https 인 실제 사이트에는 붙지 않고, 로컬에서 페이지를 열어 시험할 때만 됩니다.

@@ -1,0 +1,15 @@
+name = "sv-demo-ai"
+main = "worker.js"
+compatibility_date = "2026-12-14"
+
+# Gemini 키는 여기에 쓰지 않습니다. 아래 명령으로 secret 에 넣습니다.
+#   npx wrangler secret put GEMINI_API_KEY
+#
+# 모델을 바꾸려면 GEMINI_MODEL 값만 고쳐 다시 deploy 합니다.
+#   gemini-3.5-flash-lite (기본, 빠르고 무료 티어) / gemini-4-hydrogen (더 똑똑하지만 느릴 수 있음)
+
+[vars]
+ALLOWED_ORIGIN = "https://chorokong.com"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+# 호출 수 제한은 worker.js 안의 RATE_PER_MIN (기본 IP당 분당 20회) 입니다.
