@@ -599,7 +599,7 @@
           <span class="counter" id="counter">0 / 150</span>
           <button class="btn" id="runCustom" type="button">▶ 음성 안내 실행</button>
         </div>
-        <p class="hint">입력한 문구는 이 기기의 음성 합성으로 바로 재생되며, 서버로 전송하거나 저장하지 않습니다.</p>
+        <p class="hint">입력한 문구는 음성으로 바꿔 바로 재생합니다. 음성 변환을 위해 문구가 변환 서버로 전달되며, 저장하지는 않습니다.</p>
       </div>
     </div>
   </section>
@@ -1759,7 +1759,7 @@
 
   /* AI 프록시를 켜면 화면 안내 문구를 사실에 맞게 바꿉니다. */
   if (AI_ENDPOINT && $('pttHintNote')){
-    $('pttHintNote').textContent = '음성 인식은 이 기기에서 하고, 질문은 AI 서버(Google Gemini)로 보내 답변을 만듭니다. 질문에 필요한 현장 값(기온·통행량 등)만 함께 보냅니다.';
+    $('pttHintNote').textContent = '음성 인식은 이 기기에서 하고, 질문은 AI 서버(Google Gemini)로 보내 답변을 만듭니다. 질문에 필요한 현장 값(기온·통행량 등)만 함께 보내며, 답변 문장은 음성으로 바꾸기 위해 변환 서버를 거칩니다.';
   }
 
   /* ---------------- 부팅 ---------------- */
