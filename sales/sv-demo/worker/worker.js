@@ -187,15 +187,22 @@ async function handleTts(request, cors, env) {
     } catch (err) {
       lastError = (err && err.message) || (name + '-error');
       console.log('tts ' + name + ' error', lastError,
+        (err && err.edgeDiag) ? err.edgeDiag : '',
         'colo=' + ((request.cf && request.cf.colo) || '?'));
       continue;
     }
     if (out && out.buf && out.buf.byteLength > 512) {
       console.log('tts ok', name, out.buf.byteLength + 'B', (Date.now() - startedAt) + 'ms',
+        out.diag ? out.diag : '',
         'colo=' + ((request.cf && request.cf.colo) || '?'));
       return audioResponse(out.buf, cors, out.type);
     }
     lastError = name + '-empty';
+    // 강제 ?engine=edge 로 하나만 부른 경우에도 tail 에 이유가 남도록 여기서도 찍습니다.
+    console.log('tts ' + name + ' empty',
+      out && out.buf ? (out.buf.byteLength + 'B') : 'no-buf',
+      (out && out.diag) ? out.diag : '',
+      'colo=' + ((request.cf && request.cf.colo) || '?'));
   }
 
   if (forced && forced !== 'google') {
@@ -237,7 +244,13 @@ async function handleTts(request, cors, env) {
 
 /* Edge 읽기용 TTS 에 붙어 한국어 MP3 를 받아 옵니다.
    브라우저의 WebSocket 생성자 대신 fetch + Upgrade: websocket 을 씁니다(Worker 방식).
-   실패는 모두 예외로 던지고, 부르는 쪽이 다음 엔진으로 내려갑니다. */
+   실패는 모두 예외로 던지고, 부르는 쪽이 다음 엔진으로 내려갑니다.
+
+   2026-12-15 `edge-empty` 원인 수정:
+   Cloudflare Workers(workerd)는 WebSocket 바이너리 프레임을 **Blob** 으로 넘겨 줍니다.
+   이전 코드는 ArrayBuffer/TypedArray 만 받아서, 오디오 프레임 45개가 모두 조용히 버려지고
+   turn.end 만 도착해 0바이트가 됐습니다(로컬 workerd 로 재현).
+   지금은 Blob(비동기)까지 받고, 도착 순서를 지키려고 프레임마다 자리(slot)를 먼저 잡습니다. */
 async function ttsEdge(text) {
   const secMsGec = generateSecMsGec(EDGE_TRUSTED_TOKEN);
   const connectionId = randomHex(16);
@@ -266,9 +279,17 @@ async function ttsEdge(text) {
   const ws = res.webSocket;
 
   return await new Promise(function (resolve, reject) {
-    const chunks = [];
+    /* slots: 오디오 프레임을 도착 순서대로 넣을 자리. Blob 변환이 비동기라
+       완료 순서가 뒤바뀔 수 있어서, 자리를 먼저 잡고 나중에 채웁니다. */
+    const slots = [];
     let total = 0;
+    let pending = 0;        // Blob→바이트 변환이 아직 안 끝난 프레임 수
+    let turnedEnd = false;  // turn.end 를 받았는지
+    let closedEarly = false;
     let settled = false;
+    /* 진단 요약 — wrangler tail 에 한 줄로 남깁니다(오디오 바이트는 찍지 않습니다). */
+    const diag = { msgs: 0, text: 0, bin: 0, frames: 0, bytes: 0, unknown: 0,
+      bad: 0, type: '', paths: [] };
 
     const timer = setTimeout(function () { done(new Error('edge-timeout')); }, EDGE_TIMEOUT_MS);
 
@@ -284,40 +305,81 @@ async function ttsEdge(text) {
       settled = true;
       cleanup();
       try { ws.close(1000, 'done'); } catch (e) {}
+      const summary = edgeDiagString(diag);
       if (err) {
+        err.edgeDiag = summary;
         reject(err);
       } else {
-        resolve({ buf: concatChunks(chunks, total), type: 'audio/mpeg' });
+        resolve({ buf: joinFrames(slots, total), type: 'audio/mpeg', diag: summary });
+      }
+    }
+
+    /* turn.end 와 마지막 Blob 변환이 모두 끝났을 때만 마칩니다. */
+    function finishIfIdle() {
+      if (settled || pending > 0) return;
+      if (turnedEnd) done(null);
+      else if (closedEarly) done(total > 0 ? null : new Error('edge-no-audio'));
+    }
+
+    /* 바이너리 프레임 하나를 해석해 오디오면 slot 에 담습니다. */
+    function ingest(bytes, slot) {
+      if (settled || !bytes || bytes.length < 2) { diag.bad++; return; }
+      const headerLength = (bytes[0] << 8) | bytes[1];
+      if (bytes.length < 2 + headerLength) { diag.bad++; return; }
+      const header = new TextDecoder().decode(bytes.subarray(2, 2 + headerLength));
+      const path = (frameHeaders(header).path || '').toLowerCase();
+      if (path !== 'audio') { diag.unknown++; return; }   // audio.metadata 등
+      const audio = bytes.subarray(2 + headerLength);
+      if (audio.byteLength) {
+        slots[slot] = audio.slice();                      // 프레임 버퍼에서 떼어 냄
+        total += audio.byteLength;
+        diag.frames++;
+        diag.bytes = total;
       }
     }
 
     function onMessage(ev) {
       const data = ev.data;
+      diag.msgs++;
+      /* 텍스트 프레임: Path:turn.start / response / turn.end */
       if (typeof data === 'string') {
-        if (data.indexOf('Path:turn.end') !== -1) done(null);   // 합성 끝
+        diag.text++;
+        const header = data.split(/\r?\n\r?\n/)[0] || '';
+        const path = (frameHeaders(header).path || '').toLowerCase();
+        if (path) {
+          diag.paths.push(path);
+          if (diag.paths.length > 8) diag.paths.shift();
+        }
+        if (path === 'turn.end' || data.indexOf('Path:turn.end') !== -1) {
+          turnedEnd = true;                        // 합성 끝 → 남은 Blob 변환을 기다림
+          finishIfIdle();
+        }
         return;
       }
-      let bytes;
-      if (data instanceof ArrayBuffer) {
-        bytes = new Uint8Array(data);
-      } else if (data && typeof data.byteLength === 'number' && data.buffer) {
-        bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-      } else {
+      /* 바이너리 프레임: Workers 는 Blob, 브라우저·Node 는 ArrayBuffer 로 줍니다. */
+      diag.bin++;
+      const slot = slots.length;
+      slots.push(null);
+      const bytes = frameBytes(data);
+      if (!bytes) {
+        diag.unknown++;
+        if (!diag.type) diag.type = describeFrame(data);
         return;
       }
-      if (bytes.length < 2) return;
-      const headerLength = (bytes[0] << 8) | bytes[1];
-      if (bytes.length < 2 + headerLength) return;
-      const header = new TextDecoder().decode(bytes.subarray(2, 2 + headerLength));
-      if (header.indexOf('Path:audio') === -1) return;          // audio.metadata 등
-      const audio = bytes.subarray(2 + headerLength);
-      if (audio.byteLength) {
-        chunks.push(audio.slice());                             // 메시지 버퍼에서 떼어 냄
-        total += audio.byteLength;
+      if (typeof bytes.then === 'function') {      // Blob → 비동기
+        if (!diag.type) diag.type = 'async:' + describeFrame(data);
+        pending++;
+        Promise.resolve(bytes).then(
+          function (b) { try { ingest(b, slot); } catch (e) { diag.bad++; } },
+          function () { diag.unknown++; }
+        ).then(function () { pending--; finishIfIdle(); });
+        return;
       }
+      if (!diag.type) diag.type = describeFrame(data);
+      ingest(bytes, slot);
     }
 
-    function onClose() { done(chunks.length ? null : new Error('edge-no-audio')); }
+    function onClose() { closedEarly = true; finishIfIdle(); }
     function onError() { done(new Error('edge-error')); }
 
     try {
@@ -331,6 +393,64 @@ async function ttsEdge(text) {
       done(err);
     }
   });
+}
+
+/* 응답 프레임을 바이트로 바꿉니다.
+   Workers 처럼 Blob 으로 오면 Promise<Uint8Array> 를 돌려줍니다. */
+function frameBytes(data) {
+  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  if (ArrayBuffer.isView(data)) {
+    return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  }
+  if (typeof Blob !== 'undefined' && data instanceof Blob) {
+    if (typeof data.arrayBuffer === 'function') return blobToBytes(data.arrayBuffer());
+    return blobToBytes(new Response(data).arrayBuffer());
+  }
+  if (data && typeof data.arrayBuffer === 'function') {
+    return blobToBytes(data.arrayBuffer());
+  }
+  if (data && typeof data.byteLength === 'number' && data.buffer) {
+    return new Uint8Array(data.buffer, data.byteOffset || 0, data.byteLength);
+  }
+  return null;
+}
+
+/* Promise<ArrayBuffer> → Promise<Uint8Array> */
+function blobToBytes(promise) {
+  return promise.then(function (buf) {
+    return buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  });
+}
+
+/* 진단용 짧은 타입 이름(값 자체는 찍지 않습니다). */
+function describeFrame(data) {
+  if (data === null) return 'null';
+  if (data === undefined) return 'undefined';
+  const ctor = data && data.constructor && data.constructor.name;
+  return ctor || typeof data;
+}
+
+/* 바이너리 프레임 헤더 블록을 소문자 키 맵으로 읽습니다.
+   구분자(\r\n)와 대소문자, 값 앞뒤 공백을 모두 받아 줍니다. */
+function frameHeaders(text) {
+  const out = {};
+  if (!text) return out;
+  const lines = String(text).split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const colon = line.indexOf(':');
+    if (colon <= 0) continue;
+    out[line.slice(0, colon).trim().toLowerCase()] = line.slice(colon + 1).trim();
+  }
+  return out;
+}
+
+/* 진단 요약 한 줄 — wrangler tail 에서 바로 읽습니다. 오디오 내용은 담지 않습니다. */
+function edgeDiagString(diag) {
+  return 'msgs=' + diag.msgs + ' text=' + diag.text + ' bin=' + diag.bin +
+    ' frames=' + diag.frames + ' bytes=' + diag.bytes +
+    ' type=' + (diag.type || '-') + ' unknown=' + diag.unknown +
+    ' bad=' + diag.bad + ' paths=' + (diag.paths.join(',') || '-');
 }
 
 function edgeConfigMessage() {
@@ -465,12 +585,15 @@ function engineOverride(url, env) {
   return '';
 }
 
-function concatChunks(chunks, total) {
+/* 비어 있는 자리(아직 안 채워진 slot)를 건너뛰고 도착 순서대로 잇습니다. */
+function joinFrames(slots, total) {
   const out = new Uint8Array(total);
   let offset = 0;
-  for (let i = 0; i < chunks.length; i++) {
-    out.set(chunks[i], offset);
-    offset += chunks[i].byteLength;
+  for (let i = 0; i < slots.length; i++) {
+    const part = slots[i];
+    if (!part || !part.byteLength) continue;
+    out.set(part, offset);
+    offset += part.byteLength;
   }
   return out.buffer;
 }
