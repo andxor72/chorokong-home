@@ -31,7 +31,9 @@
 - 왜 ①이 기본인가: Workers AI 의 `@cf/myshell-ai/melotts` 가 **2026-11-20 지원 종료(5028)** 되어 Workers AI 에는 한국어 TTS 가 없습니다(현재는 `aura-1`·`aura-2-en`·`aura-2-es` = 영어·스페인어뿐). Gemini TTS 는 무료 티어가 하루 10회라 시연 주경로로는 부족합니다.
 - Edge TTS 는 Microsoft 가 2026-10 부터 요구하는 `Sec-MS-GEC` **v2 토큰**을 `worker.js` 안에서 직접 만듭니다(edge-tts 7.4.2 와 같은 타임스탬프에서 **6/6 비트 일치 확인**). Microsoft 가 방식을 또 바꾸면 `Sec-MS-GEC v2 토큰` 블록만 고치면 됩니다.
 - 엔진 고정: `wrangler.toml` 의 `TTS_ENGINE = "edge"|"gemini"|"google"`. 배포 없이 시험하려면 주소에 `&engine=...` 을 붙입니다(그 엔진만 시도하고 실패하면 502 + 이유).
-- 로그: `npx wrangler tail` 에 `tts ok edge 96480B 1370ms colo=ICN` 처럼 **어느 엔진이 답했는지**와 크기·시간이 찍힙니다. 실패는 `tts edge error edge-upgrade-403` 처럼 남습니다.
+- 로그: `npx wrangler tail` 에 `tts ok edge 96480B 1370ms msgs=48 text=3 bin=45 frames=44 bytes=31680 type=async:Blob unknown=0 bad=0 paths=turn.start,response,turn.end colo=ICN` 처럼 **어느 엔진이 답했는지**·크기·시간이 찍힙니다. 실패도 강제 `&engine=edge` 에서 같은 요약이 남습니다 — `tts edge error edge-upgrade-403 ...` / `tts edge empty 0B msgs=… frames=0 …`.
+  - `frames`·`bytes` = 실제로 모은 오디오 프레임/바이트, `bad` = 프레임 해석 실패, `type` = Workers 가 준 바이너리 타입(정상이면 `async:Blob`), `paths` = 받은 텍스트 경로. **오디오 내용·시크릿은 찍지 않습니다.**
+- Workers 바이너리 프레임 주의: Cloudflare Workers(workerd)는 WebSocket 바이너리 메시지를 **`Blob`** 으로 넘깁니다(브라우저·Node 는 `ArrayBuffer`). 2026-12-15 `edge-empty` 가 이 때문에 났고, 지금은 `frameBytes()` 가 `Blob`(비동기)까지 받아 도착 순서대로 잇습니다. 이 처리를 지우면 다시 0바이트가 됩니다.
 - 제한: 글자 수 상한 200자(넘으면 400), 빈 값 400, IP당 분당 60회.
 
 엔진별 확인(배포 후):
