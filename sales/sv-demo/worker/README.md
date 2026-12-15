@@ -20,14 +20,33 @@
 
 ## 음성 변환 `/tts` (키 필요 없음)
 
-- `GET /tts?text=...` → `audio/mpeg`. 직접 입력·PTT 답변처럼 미리 만들 수 없는 문장을 한국어 음성으로 돌려줍니다.
-  - **① 여성 음성** — Cloudflare Workers AI `@cf/myshell-ai/melotts`(한국어 `kr`). `wrangler.toml` 의 `[ai]` 바인딩을 씁니다. **키 불필요**, 무료 티어.
-  - **② 폴백** — ①이 없거나 실패하면 예전 그대로 Google 번역 TTS(`tl=ko`, `client=tw-ob`, 남성 음성)로 내려갑니다. 소리가 끊기는 일은 없습니다.
-  - 예전 음성으로 되돌리려면 `wrangler.toml` 의 `TTS_ENGINE = "google"` 로 바꿔 다시 deploy 합니다.
-- 글자 수 상한 200자(넘으면 400), 빈 값 400, IP당 분당 60회. `proxy.py` 는 로컬 시험용이라 Google 경로만 있습니다(남성 음성).
-- 확인: `curl -s -o t.mp3 -w "%{http_code} %{content_type}\n" "https://sv-demo-ai.<계정>.workers.dev/tts?text=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94"`
-  → `200 audio/mpeg`. 재배포(`npx wrangler deploy`) 한 번이면 함께 올라갑니다.
-  - 여성 음성인지 귀로 확인하고, `wrangler tail` 에 `melo tts error` 가 계속 찍히면 ①이 막힌 것이니 `TTS_ENGINE="google"` 로 두거나 바인딩을 점검하세요.
+`GET /tts?text=...` → `audio/mpeg`(Edge·Google) 또는 `audio/wav`(Gemini). 직접 입력·PTT 답변처럼 미리 만들 수 없는 문장을 **한국어 여성 음성**으로 돌려줍니다. 엔진은 세 단계로 내려갑니다(2026-12-15 개편).
+
+| 순서 | 엔진 | 목소리 | 비용·한도 |
+|---|---|---|---|
+| ① (기본) | Microsoft Edge 읽기용 TTS `ko-KR-SunHiNeural` | 여성 — 고정 멘트 7종과 같은 목소리 | 키 없음, 사용 한도 없음 |
+| ② | Gemini TTS `gemini-3.8-flash-lite-tts` (음성 `Kore`) | 여성 | `GEMINI_API_KEY` 재사용, 무료 티어 **모델당 3 RPM / 하루 10회** |
+| ③ | Google 번역 TTS (`tl=ko`, `client=tw-ob`) | 남성 | 키 없음 — 소리가 안 나지 않게 남긴 마지막 안전망 |
+
+- 왜 ①이 기본인가: Workers AI 의 `@cf/myshell-ai/melotts` 가 **2026-11-20 지원 종료(5028)** 되어 Workers AI 에는 한국어 TTS 가 없습니다(현재는 `aura-1`·`aura-2-en`·`aura-2-es` = 영어·스페인어뿐). Gemini TTS 는 무료 티어가 하루 10회라 시연 주경로로는 부족합니다.
+- Edge TTS 는 Microsoft 가 2026-10 부터 요구하는 `Sec-MS-GEC` **v2 토큰**을 `worker.js` 안에서 직접 만듭니다(edge-tts 7.4.2 와 같은 타임스탬프에서 **6/6 비트 일치 확인**). Microsoft 가 방식을 또 바꾸면 `Sec-MS-GEC v2 토큰` 블록만 고치면 됩니다.
+- 엔진 고정: `wrangler.toml` 의 `TTS_ENGINE = "edge"|"gemini"|"google"`. 배포 없이 시험하려면 주소에 `&engine=...` 을 붙입니다(그 엔진만 시도하고 실패하면 502 + 이유).
+- 로그: `npx wrangler tail` 에 `tts ok edge 96480B 1370ms colo=ICN` 처럼 **어느 엔진이 답했는지**와 크기·시간이 찍힙니다. 실패는 `tts edge error edge-upgrade-403` 처럼 남습니다.
+- 제한: 글자 수 상한 200자(넘으면 400), 빈 값 400, IP당 분당 60회.
+
+엔진별 확인(배포 후):
+
+```bash
+B=https://sv-demo-ai.<계정>.workers.dev/tts
+curl -s -o edge.mp3   -w "%{http_code} %{content_type} %{size_download}\n" "$B?engine=edge&text=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94"
+curl -s -o gemini.wav -w "%{http_code} %{content_type} %{size_download}\n" "$B?engine=gemini&text=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94"
+curl -s -o auto.mp3   -w "%{http_code} %{content_type} %{size_download}\n" "$B?text=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94"
+```
+
+- `edge.mp3` 가 200 audio/mpeg 로 오고 **귀에 여성 음성**이면 성공입니다(고정 멘트 7종과 같은 목소리).
+- `auto.mp3` 도 같은 여성 음성이어야 정상입니다. 남성이면 ①·②가 모두 막힌 것이니 위 `wrangler tail` 로그의 `tts ... error` 줄을 보세요.
+- `proxy.py`(로컬 시험용)는 Google 경로만 있어 남성 음성입니다.
+
 
 ## 참고
 

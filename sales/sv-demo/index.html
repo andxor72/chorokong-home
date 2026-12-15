@@ -771,6 +771,7 @@
   var AUDIO_DIR = 'audio/';         // 고정 멘트 7종 (index.html 기준 상대 경로)
   var AUDIO_VER = '?v=2';           // 고정 멘트를 다시 녹음하면 올립니다 — 기기·중간 캐시의 옛 음성 방지
   var TTS_CHUNK = 190;              // /tts 한 번에 보낼 글자 수(서버 상한 200자)
+  var TTS_VER = '&v=3';             // /tts 음성 엔진·문구가 바뀌면 올립니다(브라우저가 옛 남성 음성을 캐시에서 꺼내는 것 방지)
   var AUDIO_START_TIMEOUT = 6000;   // 오디오가 이 안에 시작하지 않으면 다음 방법으로
 
   var player = { token:0, el:null };
@@ -866,7 +867,7 @@
     var parts = ttsChunks(text);
     var urls = [];
     for (var i = 0; i < parts.length; i++){
-      urls.push(AI_ENDPOINT + '/tts?text=' + encodeURIComponent(parts[i]));
+      urls.push(AI_ENDPOINT + '/tts?text=' + encodeURIComponent(parts[i]) + TTS_VER);
     }
     return urls;
   }
