@@ -22,12 +22,17 @@ const MAX_ANSWER = 600;          // 돌려줄 답변 길이 상한(글자)
 const GEMINI_TIMEOUT_MS = 5000;  // Gemini 응답 대기(프론트 타임아웃 6초보다 짧게)
 
 /* 고정 멘트가 아닌 문장(직접 입력·PTT 답변)을 한국어 음성으로 바꿔 주는 /tts 경로.
-   Google 번역 TTS 를 그대로 중계합니다. 키가 필요 없고, 오디오만 돌려줍니다. */
+   ① Workers AI MeloTTS (env.AI 바인딩 — 키 불필요, 한국어 여성) 를 먼저 시도하고,
+   ② 없거나 실패하면 지금까지 쓰던 Google 번역 TTS(남성)로 내려갑니다.
+   ②가 그대로 남아 있으니 ①이 죽어도 소리가 나지 않는 일은 없습니다. */
 const TTS_MAX_TEXT = 200;        // Google TTS q 파라미터 한도(글자)
 const TTS_RATE_PER_MIN = 60;     // IP당 분당 /tts 호출 수
 const TTS_TIMEOUT_MS = 6000;     // Google 응답 대기
 const TTS_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
   '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+const MELO_MODEL = '@cf/myshell-ai/melotts';  // Cloudflare Workers AI 한국어(kr) 여성 음성
+const MELO_LANG = 'kr';
+const MELO_TIMEOUT_MS = 8000;
 
 /* 시스템 지시는 프론트가 아니라 여기에 둡니다(방문자가 볼 수 없게). */
 const SYSTEM_PROMPT = [
@@ -66,7 +71,7 @@ export default {
     if (request.method === 'GET') {
       const pathname = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
       if (pathname === '/tts') {
-        return handleTts(request, cors);
+        return handleTts(request, cors, env);
       }
     }
 
@@ -133,7 +138,7 @@ export default {
 
 /* --------------------------------- TTS ----------------------------------- */
 
-async function handleTts(request, cors) {
+async function handleTts(request, cors, env) {
   const url = new URL(request.url);
   const raw = String(url.searchParams.get('text') || '');
   if (!raw.trim()) {
@@ -149,6 +154,14 @@ async function handleTts(request, cors) {
   }
 
   const text = clean(raw, TTS_MAX_TEXT);
+
+  /* ① 여성 음성(Workers AI MeloTTS) — 없거나 실패하면 null 을 돌려주고 ②로 내려갑니다. */
+  const female = await ttsMelo(env, text);
+  if (female) {
+    return audioResponse(female, cors);
+  }
+
+  /* ② Google 번역 TTS — 기존 경로 그대로. */
   let buf;
   try {
     const res = await fetchWithTimeout(ttsUrl(text), {
@@ -175,7 +188,44 @@ async function handleTts(request, cors) {
   if (!buf || buf.byteLength < 512) {
     return json({ error: 'tts-empty' }, 502, cors);
   }
+  return audioResponse(buf, cors);
+}
 
+/* Workers AI MeloTTS 로 여성 음성을 만들어 봅니다.
+   바인딩이 없으면(env.AI 없음) 곽바로 null — 배포 설정과 상관없이 Worker 는 그대로 돕니다.
+   TTS_ENGINE=google 로 두면 이 경로를 건너뜁니다(지난 음성으로 되돌릴 때). */
+async function ttsMelo(env, text) {
+  if (!env || !env.AI || typeof env.AI.run !== 'function') return null;
+  if (String(env.TTS_ENGINE || '').toLowerCase() === 'google') return null;
+  let out;
+  try {
+    out = await Promise.race([
+      env.AI.run(MELO_MODEL, { prompt: text, lang: MELO_LANG }),
+      new Promise(function (_, reject) {
+        setTimeout(function () { reject(new Error('melo-timeout')); }, MELO_TIMEOUT_MS);
+      })
+    ]);
+  } catch (err) {
+    console.log('melo tts error', (err && err.message) || String(err));
+    return null;
+  }
+  let b64 = out && (out.audio || out.mp3 || out.audio_base64 ||
+    (out.result && (out.result.audio || out.result.mp3)));
+  if (!b64 || typeof b64 !== 'string') return null;
+  const comma = b64.indexOf(',');
+  if (b64.slice(0, 5) === 'data:' && comma > 0) b64 = b64.slice(comma + 1);
+  try {
+    const bin = atob(b64);
+    const buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    return buf.byteLength > 512 ? buf.buffer : null;
+  } catch (err) {
+    console.log('melo tts decode error', (err && err.message) || String(err));
+    return null;
+  }
+}
+
+function audioResponse(buf, cors) {
   const headers = Object.assign({}, cors, {
     'Content-Type': 'audio/mpeg',
     'Content-Length': String(buf.byteLength),

@@ -21,10 +21,13 @@
 ## 음성 변환 `/tts` (키 필요 없음)
 
 - `GET /tts?text=...` → `audio/mpeg`. 직접 입력·PTT 답변처럼 미리 만들 수 없는 문장을 한국어 음성으로 돌려줍니다.
-  Google 번역 TTS(`tl=ko`, `client=tw-ob`)를 그대로 중계하며, Gemini 키가 없어도 동작합니다.
-- 글자 수 상한 200자(넘으면 400), 빈 값 400, IP당 분당 60회. `proxy.py` 도 같은 경로를 제공합니다.
+  - **① 여성 음성** — Cloudflare Workers AI `@cf/myshell-ai/melotts`(한국어 `kr`). `wrangler.toml` 의 `[ai]` 바인딩을 씁니다. **키 불필요**, 무료 티어.
+  - **② 폴백** — ①이 없거나 실패하면 예전 그대로 Google 번역 TTS(`tl=ko`, `client=tw-ob`, 남성 음성)로 내려갑니다. 소리가 끊기는 일은 없습니다.
+  - 예전 음성으로 되돌리려면 `wrangler.toml` 의 `TTS_ENGINE = "google"` 로 바꿔 다시 deploy 합니다.
+- 글자 수 상한 200자(넘으면 400), 빈 값 400, IP당 분당 60회. `proxy.py` 는 로컬 시험용이라 Google 경로만 있습니다(남성 음성).
 - 확인: `curl -s -o t.mp3 -w "%{http_code} %{content_type}\n" "https://sv-demo-ai.<계정>.workers.dev/tts?text=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94"`
   → `200 audio/mpeg`. 재배포(`npx wrangler deploy`) 한 번이면 함께 올라갑니다.
+  - 여성 음성인지 귀로 확인하고, `wrangler tail` 에 `melo tts error` 가 계속 찍히면 ①이 막힌 것이니 `TTS_ENGINE="google"` 로 두거나 바인딩을 점검하세요.
 
 ## 참고
 

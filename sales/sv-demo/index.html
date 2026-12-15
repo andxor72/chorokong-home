@@ -769,6 +769,7 @@
      멈추는 문제(PTT 후·cancel 후 무음)도 여기서 끊깁니다.
      ②③은 직접 입력·PTT 답변처럼 미리 만들 수 없는 문장에만 씁니다. */
   var AUDIO_DIR = 'audio/';         // 고정 멘트 7종 (index.html 기준 상대 경로)
+  var AUDIO_VER = '?v=2';           // 고정 멘트를 다시 녹음하면 올립니다 — 기기·중간 캐시의 옛 음성 방지
   var TTS_CHUNK = 190;              // /tts 한 번에 보낼 글자 수(서버 상한 200자)
   var AUDIO_START_TIMEOUT = 6000;   // 오디오가 이 안에 시작하지 않으면 다음 방법으로
 
@@ -813,13 +814,34 @@
   document.addEventListener('touchstart', unlockVoice, true);
   document.addEventListener('keydown', unlockVoice, true);
 
+  /* 기기 음성(마지막 수단)에서도 여성 한국어 음성을 먼저 고릅니다.
+     기기마다 이름이 달라서(애플 Yuna·Sora, 마이크로소프트 SunHi·Heami, 구글 'Google 한국의',
+     삼성 '한국어') 알려진 여성 이름에 점수를 주고 남성 이름에는 감점합니다. */
+  var VOICE_FEMALE = /female|woman|여성|yuna|sora|sunhi|heami|jimin|seohyun|yujin|jina|yejin|dayoung|kyuri|sumi|google 한국/i;
+  var VOICE_MALE = /\bmale\b|남성|injoon|in-joon|gookmin|gukmin|bongjin|minsu|min-su|hyunsu|junho|seojun/i;
+
+  function voiceScore(v){
+    var name = String((v && v.name) || '') + ' ' + String((v && v.voiceURI) || '');
+    var s = 0;
+    if (v && v.localService) s += 4;          // 기기에 내장된 음성이 더 안정적
+    if (VOICE_FEMALE.test(name)) s += 6;
+    if (VOICE_MALE.test(name)) s -= 6;
+    if (/ko[-_]KR/i.test(String((v && v.lang) || ''))) s += 1;
+    return s;
+  }
+
   function refreshVoices(){
     if (!synth) return;
     var list = [];
     try { list = synth.getVoices() || []; } catch(e){ list = []; }
     var ko = list.filter(function(v){ return /^ko([-_]|$)/i.test(v.lang || ''); });
-    ko.sort(function(a, b){ return (b.localService ? 1 : 0) - (a.localService ? 1 : 0); });
-    koVoice = ko.length ? ko[0] : null;
+    if (!ko.length){ koVoice = null; return; }
+    ko.sort(function(a, b){
+      var d = voiceScore(b) - voiceScore(a);
+      if (d) return d;
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    });
+    koVoice = ko[0];
   }
 
   /* 긴 문장은 문장 경계에서 잘라 /tts 로 여러 번 부릅니다(서버가 200자까지만 받습니다). */
@@ -963,7 +985,7 @@
     }
 
     if (audioKey){
-      playAudio([AUDIO_DIR + audioKey + '.mp3'], onEvt, token, toRemote);
+      playAudio([AUDIO_DIR + audioKey + '.mp3' + AUDIO_VER], onEvt, token, toRemote);
       return;
     }
     if (AI_ENDPOINT){

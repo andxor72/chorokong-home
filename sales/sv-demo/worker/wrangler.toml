@@ -17,5 +17,15 @@ region = "gcp:asia-northeast3"
 [vars]
 ALLOWED_ORIGIN = "https://chorokong.com"
 GEMINI_MODEL = "gemini-3.5-flash-lite"
+# /tts 음성 엔진: auto(기본, 여성 MeloTTS → 실패하면 Google) / google(예전 남성 음성으로 고정)
+TTS_ENGINE = "auto"
+
+# 여성 목소리용 Workers AI 바인딩 (2026-12-15 추가).
+# 키가 필요 없고 무료 티어로 돕니다. 이 블록이 없거나 AI 호출이 실패하면
+# worker.js 가 알아서 Google 번역 TTS 로 내려가므로 소리는 계속 납니다.
+# 배포가 이 블록에서 에러를 내면(계정에서 Workers AI를 못 켜는 경우) 아래 3줄을 지우고
+# 다시 deploy 하세요 — 그때는 /tts 가 예전처럼 Google 음성으로 돕니다.
+[ai]
+binding = "AI"
 
 # 호출 수 제한은 worker.js 안의 RATE_PER_MIN (기본 IP당 분당 20회) 입니다.
