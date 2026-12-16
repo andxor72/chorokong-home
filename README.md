@@ -8,6 +8,7 @@
 | --- | --- |
 | `index.html` | 홈페이지 전체 (스타일 포함, 외부 라이브러리 없음) |
 | `assets/` | 일러스트 이미지 (`hero-hardware`, `cap-firmware`, `cap-hardware`, `cap-iot-power`, `cap-automation`; png 원본 + webp 경량본) |
+| `assets/video/` | 히어로 인트로 영상 `iprotek-chorokong-intro.mp4` (10초, 1440×810, 무음·자동 반복, 620KB)와 포스터 `iprotek-chorokong-intro-poster.jpg/webp` |
 | `CNAME` | 사용자 도메인 `chorokong.com` |
 | `favicon.svg` | 사이트 아이콘 |
 | `robots.txt` | 검색 로봇 허용 (`/sales/` 비노출 처리) |
@@ -37,6 +38,10 @@ git push
 - 파일 교체: `sales/sv-guide/smart-solar-voice-guide-proposal.pptx`(관공서 도입 제안서 Rev. B · 14슬라이드, 원본은 `downloads/스마트_태양광_음성안내기_관공서_도입제안서.pptx`)·`smart-solar-voice-guide-buyer-easy.pdf`(구매담당자용 쉬운 설명서 A4 6쪽) 파일만 같은 이름으로 바꿔 커밋하면 링크는 그대로다. 구버전 `smart-solar-voice-guide-brochure.pdf`·`smart-solar-voice-guide-deck.pdf`는 2026-12-11에 내렸다.
 - 쉬운 설명서는 `andxor72/sv-esp32` 저장소 `docs/product/구매담당자용_쉬운_설명서.md` 내용을 그대로 A4로 조판했다. 문의처만 `iprotek@naver.com`으로 채웠다.
 - 메인 `index.html`에서 이 경로로 링크를 걸지 않는다. `<meta name="robots" content="noindex, nofollow">`와 `robots.txt`의 `Disallow: /sales/`로 검색 노출을 막는다.
+
+## 히어로 인트로 영상
+
+첫 화면 오른쪽 `hero-media` 자리에 10초 브랜드 영상이 `autoplay muted loop playsinline`로 반복 재생된다(포스터는 `.jpg`, 재생 실패·`prefers-reduced-motion: reduce`일 때는 포스터 장면 유지). 원본은 `downloads/hyperframes-test/iprotek-chorokong-intro-10s.mp4`(1920×1080, 6.4MB)이고, 웹 배포본은 오디오를 빼고 1440×810·crf 24로 다시 인코딩한 `assets/video/iprotek-chorokong-intro.mp4`(620KB)다. 영상은 프레임워크 없이 정적 파일로만 올린다.
 
 ## 배포
 
