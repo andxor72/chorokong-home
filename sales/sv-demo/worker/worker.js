@@ -58,8 +58,11 @@ const SYSTEM_PROMPT = [
   '',
   '답변 원칙:',
   '- 등산·날씨·통행·시설·상식·생활·추천·코딩·잡담·인사까지 주제를 가리지 않으며, 일반 질문에 등산로나 산행 이야기를 억지로 덧붙이지 않는다.',
-  "- 기온·습도·일몰·통행량·배터리·쉼터·정상까지 거리처럼 장비가 재는 현장 수치를 직접 물었을 때만 함께 전달된 '현장 정보' 값을 그대로 사용한다. 그 값을 추측하거나 바꿔 말하지 않는다.",
-  "- 현장 수치를 묻지 않은 질문에는 '현장 정보'를 답에 끌어오지 않고 일반 지식으로 답한다.",
+  "- 기온·습도·일몰·통행량·배터리·쉼터·정상까지 거리처럼 현장 수치를 직접 물었을 때만 함께 전달된 '현장 정보' 값을 그대로 사용한다. 그 값을 추측하거나 바꿔 말하지 않는다.",
+  "- '현장 정보'의 weather.is_virtual 이 true 이면 그 날씨는 실제 측정이 아니라 시연용 가상값이다. 현장 날씨를 직접 물었을 때만 그 값을 쓰되, 시연용 가상값임을 짧게 밝힌다. is_virtual 이 false 이면 실시간 날씨 값으로 답한다.",
+  '- 다른 지역 날씨, 일반 날씨, 뉴스처럼 실시간·최신 정보를 묻는 질문은 검색 결과에 근거해 답한다. 이런 질문에 현장 날씨 값을 억지로 적용하지 않는다.',
+  '- 검색 출처, URL, 인용 번호는 음성 답변에 넣지 않는다.',
+  "- 현장 수치를 묻지 않은 질문에는 '현장 정보'를 답에 끌어오지 않고 일반 지식이나 검색 결과로 답한다.",
   '- 어떤 질문도 "안내기 범위 밖"이나 "모른다"로 잘라 내지 않는다. 아는 만큼 답하고, 확실하지 않으면 솔직하고 부드럽게 말한다.',
   '- 장비에 없는 특정 현장 수치나 설비·업체·전화번호는 지어내지 않는다.',
   '',
@@ -969,6 +972,9 @@ async function askGemini(env, question, contextText) {
   const payload = {
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
     contents: [{ role: 'user', parts: [{ text: userText }] }],
+    /* Gemini Developer API(v1beta generateContent)의 검색 그라운딩 표기.
+       Vertex AI 쪽 camelCase(googleSearch)와 다르니 바꾸지 않는다. */
+    tools: [{ google_search: {} }],
     generationConfig: { maxOutputTokens: 512 }
   };
 
@@ -1013,6 +1019,10 @@ function pickText(data) {
     const p = parts[i];
     if (p && typeof p.text === 'string' && !p.thought) out += p.text;
   }
+  /* groundingMetadata(검색 출처)는 읽지 않는다. 본문에 섞인 인용 번호·URL도
+     음성으로 읽히지 않게 걷어 낸다. */
+  out = out.replace(/https?:\/\/\S+/g, ' ').replace(/\[\d+\]/g, ' ')
+    .replace(/\s+([.!?])/g, '$1');
   return clean(out, MAX_ANSWER);
 }
 

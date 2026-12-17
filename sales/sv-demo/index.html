@@ -498,8 +498,8 @@
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0Z"/></svg>
               <span>환경</span>
             </div>
-            <div class="cell-val">-3.8 <em>℃</em></div>
-            <div class="cell-sub">습도 62% · 결빙 위험 없음</div>
+            <div class="cell-val" id="envTemp">-3.8 <em>℃</em></div>
+            <div class="cell-sub" id="envSub">습도 62% · 결빙 위험 없음 · 가상값</div>
           </div>
           <div class="cell" id="cellFlow">
             <div class="cell-top">
@@ -1495,6 +1495,128 @@
   $('simIn').addEventListener('click', function(){ simRun('up'); });
   $('simOut').addEventListener('click', function(){ simRun('down'); });
 
+  /* ---------------- 현장 날씨 (실시간 / 가상 센서) ----------------
+     WEATHER_MODE 하나로 전환합니다.
+       'live'  : Open-Meteo(키 불필요)에서 실제 기온·습도·일몰을 가져옵니다.
+       'fixed' : 아래 가상 센서 고정값을 씁니다(시연 연출용).
+     실시간 조회에 실패하면 고정값으로 돌아가되 화면과 로그에 가상값임을 표시합니다.
+     설치 장소가 정해지면 WEATHER_SITE 좌표만 바꾸면 됩니다. */
+  /* WEATHER-START */
+  var WEATHER_MODE = 'live';
+  var WEATHER_SITE = { name: '서울(시연 기본 위치)', latitude: 37.5665, longitude: 126.9780, timezone: 'Asia/Seoul' };
+  var WEATHER_FIXED = {
+    temp_c: -3.8, humidity_pct: 62,
+    condition: '맑고 건조 · 결빙 위험 없음', sunset: '17:18',
+    source: 'fixed', is_virtual: true, location: WEATHER_SITE.name, observed_at: null
+  };
+  var WEATHER_REFRESH_MS = 10 * 60 * 1000;
+  var weatherState = Object.assign({}, WEATHER_FIXED);
+  var weatherLoading = null;
+
+  function weatherCondition(code, tempC, humidityPct){
+    var label = {
+      0: '맑음', 1: '대체로 맑음', 2: '부분적으로 흐림', 3: '흐림',
+      45: '안개', 48: '안개', 51: '이슬비', 53: '이슬비', 55: '이슬비',
+      56: '어는 이슬비', 57: '어는 이슬비', 61: '비', 63: '비', 65: '비',
+      66: '어는 비', 67: '어는 비', 71: '눈', 73: '눈', 75: '눈', 77: '싸락눈',
+      80: '소나기', 81: '소나기', 82: '소나기', 85: '눈 소나기', 86: '눈 소나기',
+      95: '천둥번개', 96: '우박을 동반한 천둥번개', 99: '우박을 동반한 천둥번개'
+    }[code] || '날씨 정보 확인 중';
+    if (tempC <= 0 || (tempC <= 2 && code >= 51)) label += ' · 결빙 주의';
+    else if (humidityPct <= 40 && code <= 1) label += ' · 건조';
+    return label;
+  }
+
+  function parseWeather(data){
+    var cur = data && data.current;
+    var sunset = data && data.daily && data.daily.sunset && data.daily.sunset[0];
+    if (!cur || typeof cur.temperature_2m !== 'number' || !isFinite(cur.temperature_2m) ||
+        typeof cur.relative_humidity_2m !== 'number' || !isFinite(cur.relative_humidity_2m) ||
+        typeof sunset !== 'string' || !/T\d{2}:\d{2}/.test(sunset)) return null;
+    var tempC = Math.round(cur.temperature_2m * 10) / 10;
+    var humidityPct = Math.round(cur.relative_humidity_2m);
+    if (humidityPct < 0 || humidityPct > 100) return null;
+    return {
+      temp_c: tempC,
+      humidity_pct: humidityPct,
+      condition: weatherCondition(cur.weather_code, tempC, humidityPct),
+      sunset: sunset.slice(sunset.indexOf('T') + 1, sunset.indexOf('T') + 6),
+      source: 'open-meteo', is_virtual: false,
+      location: WEATHER_SITE.name, observed_at: cur.time || null
+    };
+  }
+
+  function applyWeatherUI(){
+    var tempEl = $('envTemp'), subEl = $('envSub');
+    if (tempEl) tempEl.innerHTML = weatherState.temp_c.toFixed(1) + ' <em>℃</em>';
+    if (subEl){
+      subEl.textContent = '습도 ' + weatherState.humidity_pct + '% · ' + weatherState.condition +
+        (weatherState.is_virtual ? ' · 가상값' : ' · 실시간 · ' + WEATHER_SITE.name);
+    }
+  }
+
+  function useFixedWeather(reason){
+    weatherState = Object.assign({}, WEATHER_FIXED,
+      reason ? { source: 'fixed-fallback' } : null);
+    applyWeatherUI();
+    if (reason) log('net', '[날씨] 실시간 조회 실패(' + reason + ') — 가상값으로 표시합니다');
+    return weatherState;
+  }
+
+  function refreshWeather(){
+    if (WEATHER_MODE !== 'live') return Promise.resolve(useFixedWeather(null));
+    if (weatherLoading) return weatherLoading;
+    if (typeof fetch !== 'function') return Promise.resolve(useFixedWeather('no-fetch'));
+    var url = 'https://api.open-meteo.com/v1/forecast' +
+      '?latitude=' + WEATHER_SITE.latitude +
+      '&longitude=' + WEATHER_SITE.longitude +
+      '&current=temperature_2m,relative_humidity_2m,weather_code' +
+      '&daily=sunset&forecast_days=1' +
+      '&timezone=' + encodeURIComponent(WEATHER_SITE.timezone);
+    var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl){ try { ctrl.abort(); } catch(e){} } }, 4000);
+    var opts = ctrl ? { signal: ctrl.signal } : {};
+    weatherLoading = fetch(url, opts).then(function(res){
+      if (!res.ok) throw new Error('http ' + res.status);
+      return res.json();
+    }).then(function(data){
+      var parsed = parseWeather(data);
+      if (!parsed) throw new Error('bad-shape');
+      weatherState = parsed;
+      applyWeatherUI();
+      log('net', '[날씨] Open-Meteo 실시간 값 반영 · ' + WEATHER_SITE.name +
+        ' · ' + weatherState.temp_c.toFixed(1) + '℃ · 습도 ' + weatherState.humidity_pct + '%');
+      return weatherState;
+    }).catch(function(err){
+      return useFixedWeather((err && err.message) ? err.message : 'network');
+    }).then(function(state){
+      clearTimeout(timer);
+      weatherLoading = null;
+      return state;
+    });
+    return weatherLoading;
+  }
+
+  function tempSpeech(tempC){
+    var abs = Math.abs(tempC).toFixed(1).replace(/\.0$/, '');
+    return (tempC < 0 ? '영하 ' : '') + abs + '도';
+  }
+  function timeSpeech(hhmm, minusMinutes){
+    var m = /^(\d{2}):(\d{2})$/.exec(String(hhmm || ''));
+    if (!m) return null;
+    var total = Number(m[1]) * 60 + Number(m[2]) - (minusMinutes || 0);
+    total = ((total % 1440) + 1440) % 1440;
+    var h = Math.floor(total / 60), min = total % 60;
+    var period = h < 12 ? '오전' : '오후';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return period + ' ' + h12 + '시' + (min ? ' ' + min + '분' : '');
+  }
+  /* WEATHER-END */
+
+  applyWeatherUI();
+  refreshWeather();
+  if (WEATHER_MODE === 'live') setInterval(refreshWeather, WEATHER_REFRESH_MS);
+
   /* ---------------- PTT 양방향 질의응답 ---------------- */
   var pttBtn = $('pttBtn'), pttStatusEl = $('pttStatus'), pttHintEl = $('pttHint');
   var pttTalkEl = $('pttTalk'), pttQEl = $('pttQ'), pttAEl = $('pttA'), pttChipsEl = $('pttChips');
@@ -1515,10 +1637,20 @@
   function pttAnswer(q){
     var s = String(q || '').replace(/\s+/g, ' ');
     if (/날씨|기온|온도|비|눈|바람|춥|추워|더워|더위|습도/.test(s)){
-      return '현재 현장 기온은 영하 3.8도, 습도 62%로 맑고 건조합니다. 기온이 낮아 그늘진 등산로는 미끄러울 수 있으니 주의하세요.';
+      var w = weatherState;
+      return (w.is_virtual ? '시연용 가상값 기준으로, ' : '') +
+        '현재 현장 기온은 ' + tempSpeech(w.temp_c) + ', 습도 ' + w.humidity_pct + '%입니다. 날씨는 ' +
+        w.condition + '입니다.' +
+        (w.temp_c <= 2 ? ' 기온이 낮아 그늘진 등산로는 미끄러울 수 있으니 주의하세요.' : '');
     }
     if (/일몰|하산|노을|해가|어두|밤|야간/.test(s)){
-      return '오늘 일몰 시각은 오후 5시 18분입니다. 안전을 위해 4시 30분 전에는 하산하시기 바랍니다.';
+      var sunset = timeSpeech(weatherState.sunset, 0);
+      var leaveBy = timeSpeech(weatherState.sunset, 48);
+      if (sunset && leaveBy){
+        return (weatherState.is_virtual ? '시연용 가상값 기준으로, ' : '') +
+          '오늘 일몰 시각은 ' + sunset + '입니다. 안전을 위해 ' + leaveBy + ' 전에는 하산하시기 바랍니다.';
+      }
+      return '오늘 일몰 시각을 확인하지 못했습니다. 어두워지기 전에 하산하시기 바랍니다.';
     }
     if (/화장실|대피소|쉼터|쉬어|음수대/.test(s)){
       return '500미터 전방 쉼터에 간이 화장실과 무인 대피소가 마련되어 있습니다.';
@@ -1534,7 +1666,12 @@
     return {
       device: '지능형 태양광 스마트 음성 안내기 (SV-ESP32 · SN-0007 · 등산로 입구)',
       time: clock(),
-      weather: { temp_c: -3.8, humidity_pct: 62, condition: '맑고 건조 · 결빙 위험 없음', sunset: '17:18' },
+      weather: {
+        temp_c: weatherState.temp_c, humidity_pct: weatherState.humidity_pct,
+        condition: weatherState.condition, sunset: weatherState.sunset,
+        source: weatherState.source, is_virtual: weatherState.is_virtual,
+        location: weatherState.location, observed_at: weatherState.observed_at
+      },
       traffic: { up: S.up, down: S.down, total: flowTotal() },
       power: { solar_charge_v: 18.4, battery_pct: 92, battery: 'LiFePO4 12.8 V', no_sun_days: 11 },
       radar: '24 GHz · 레이더 A 상시 감시 / 레이더 B 저전력 대기',
