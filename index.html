@@ -198,6 +198,38 @@
   .app p{margin:0;font-size:13.5px;color:var(--muted)}
   .product-link{margin:28px 0 0}
 
+  /* selected work */
+  .work-list{display:flex;flex-direction:column;gap:26px}
+  .work-card{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+    gap:clamp(24px,4vw,48px);align-items:center;
+    background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:clamp(24px,3.4vw,40px);
+  }
+  .work-meta{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--green);margin:0 0 10px}
+  .work-card h3{font-size:clamp(18px,2vw,22px);font-weight:800;margin-bottom:12px}
+  .work-card .work-desc{margin:0 0 18px;font-size:14.5px;color:var(--body)}
+  .work-photos{display:grid;gap:14px;min-width:0}
+  .work-photos[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .work-photos[data-n="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .work-photos figure{margin:0;min-width:0}
+  .work-photos .ph{
+    display:block;overflow:hidden;border-radius:12px;
+    border:1px solid var(--line);background:var(--green-soft);
+  }
+  .work-photos img{display:block;width:100%;height:100%;object-fit:cover}
+  .work-photos .ratio-sq{aspect-ratio:1/1}
+  .work-photos .ratio-port{aspect-ratio:4/5}
+  .work-photos .ratio-land{aspect-ratio:16/10}
+  .work-photos .ratio-shot{aspect-ratio:9/14}
+  .work-photos .ratio-shot img{object-position:top}
+  .work-photos figcaption{margin-top:8px;font-size:12px;font-weight:600;line-height:1.5;color:var(--muted)}
+  .work-photos[data-n="1"]{max-width:340px;justify-self:center;width:100%}
+  @media (max-width:900px){
+    .work-card{grid-template-columns:1fr;gap:20px}
+    .work-photos[data-n="1"]{max-width:420px}
+  }
+
   /* process */
   .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:22px}
   .step{border-top:2px solid var(--green);padding-top:18px}
@@ -521,6 +553,120 @@
       <p class="product-link">
         <a class="btn btn-line" href="sales/sv-guide/"><span class="only-lg">스마트 음성 안내기 — 제품 소개 · 시연 보기</span><span class="only-sm">제품 소개 · 시연 보기</span></a>
       </p>
+    </div>
+  </section>
+
+  <section id="work" aria-labelledby="work-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Selected Work</p>
+        <h2 id="work-title">만들어 온 제품과 개발 실적</h2>
+        <p>설계·개발부터 현장 설치와 동작 확인까지 직접 마친 제품과 개발 실적입니다.</p>
+      </div>
+      <div class="work-list">
+
+        <article class="work-card">
+          <div class="work-copy">
+            <p class="work-meta">정부과제 · 2026. 11 · 논산</p>
+            <h3>독립형 태양광 멀티충전기 (정부과제)</h3>
+            <p class="work-desc">태양광 24V 500Ah 배터리 4기와 MPPT 충전 컨트롤러, 순수정현파 인버터로 농장 전원을 세우고, 전동 농기계를 12V DC · 24V DC · 220V AC로 충전하는 전동농기계 멀티충전시스템을 스탠드형으로 설치했습니다. 함체 내부 제어반(누전차단기 50A×3 · 제어 PCB)과 RFID 인증, 5m 충전 건까지 한 세트로 구성하고 계측으로 동작을 확인했습니다.</p>
+            <ul class="tags">
+              <li>정부과제</li><li>24V 500Ah</li><li>MPPT · 인버터</li><li>12V / 24V DC</li><li>220V AC</li><li>RFID 인증</li><li>5m 충전 건</li><li>SUS304 함체</li>
+            </ul>
+          </div>
+          <div class="work-photos" data-n="2">
+            <figure>
+              <span class="ph ratio-sq"><img src="assets/work/work-01-solar-multicharger.jpg" alt="농장에 설치한 전동농기계 멀티충전시스템 스탠드 — 12V·24V DC와 220V AC 출력, RFID 인증, 5m 충전 건" loading="lazy"></span>
+              <figcaption>전동농기계 멀티충전시스템 — 12V·24V DC / 220V AC · RFID</figcaption>
+            </figure>
+            <figure>
+              <span class="ph ratio-sq"><img src="assets/work/work-01-solar-enclosure.jpg" alt="SUS304 함체 안에 설치한 24V 500Ah 배터리 4기와 MPPT 충전 컨트롤러, 인버터" loading="lazy"></span>
+              <figcaption>24V 500Ah 배터리 4기 · MPPT · 인버터</figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <article class="work-card">
+          <div class="work-copy">
+            <p class="work-meta">설비 모니터링 · 2026. 11</p>
+            <h3>집합건물 수위 조절 및 소방 알람 모니터링 시스템</h3>
+            <p class="work-desc">집합건물의 수위 조절과 소방 알람을 함께 감시하는 모니터링 시스템입니다. 펌프 수동·자동 절환, 펌프 전원, A/B 펌프 선택과 펌프 운전·이상 표시, <code>SUMMER ALM</code> 알람 램프와 부저·정지 버튼을 갖춘 제어함을 개발했습니다.</p>
+            <ul class="tags">
+              <li>수위 조절</li><li>소방 알람</li><li>펌프 제어</li><li>모니터링</li><li>제어함</li>
+            </ul>
+          </div>
+          <div class="work-photos" data-n="1">
+            <figure>
+              <span class="ph ratio-port"><img src="assets/work/work-02-water-fire-panel.jpg" alt="집합건물 수위 조절 및 소방 알람 모니터링 시스템 제어함 — 펌프 수동·자동, 전원, A/B 선택 스위치와 알람 램프, 부저" loading="lazy"></span>
+              <figcaption>제어함 — 펌프 수동/자동 · A/B 선택 · 알람 램프 · 부저</figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <article class="work-card">
+          <div class="work-copy">
+            <p class="work-meta">프로토타입 · 2026. 10</p>
+            <h3>SV STM32 데모용 시험보드</h3>
+            <p class="work-desc">스마트 음성안내기(SV) 개발에 사용한 STM32 데모용 시험보드입니다. STM32 보드와 브레드보드에 센서·통신 모듈을 배선해 데모 시연과 펌웨어 검증에 사용했습니다.</p>
+            <ul class="tags">
+              <li>STM32</li><li>시험보드</li><li>프로토타입</li><li>펌웨어 검증</li>
+            </ul>
+          </div>
+          <div class="work-photos" data-n="1">
+            <figure>
+              <span class="ph ratio-port"><img src="assets/work/work-03-sv-stm32-testboard.jpg" alt="SV STM32 데모용 시험보드 — STM32 보드와 브레드보드에 센서·통신 모듈을 배선한 모습" loading="lazy"></span>
+              <figcaption>STM32 데모용 시험보드</figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <article class="work-card">
+          <div class="work-copy">
+            <p class="work-meta">자체 제품 · 2026. 10</p>
+            <h3>Relay MQTT v2.1 (ESP32-C3 Modbus 8채널 릴레이 · 모바일 설정 웹 UI)</h3>
+            <p class="work-desc">ESP32-C3와 MAX485로 Modbus RTU 8채널 릴레이를 제어하는 MQTT 펌웨어입니다. 한 버스에 여러 모듈을 연결하면 부팅 시 주소를 스캔해 모듈 수와 채널 수(1/2/4/8채널)를 자동으로 파악하고, 모듈별 MQTT 토픽으로 상태를 주고받습니다. 스마트폰으로 <code>IPROTEK-SETUP</code> Wi-Fi에 접속해 설정 페이지(192.168.4.1)에서 공유기와 장치 ID·MQTT 브로커를 코드 수정 없이 설정하며, OLED 상태 표시와 Modbus 온습도 센서(SHT30) 수집도 지원합니다.</p>
+            <ul class="tags">
+              <li>ESP32-C3</li><li>Modbus RTU</li><li>MQTT</li><li>8채널 릴레이</li><li>SHT30</li><li>OLED</li><li>캡티브 포털</li>
+            </ul>
+          </div>
+          <div class="work-photos" data-n="3">
+            <figure>
+              <span class="ph ratio-shot"><img src="assets/work/work-04-relay-mqtt-board.jpg" alt="ESP32-C3와 MAX485, OLED를 배선한 제어 보드 — OLED에 IPROTEK-SETUP 설정 포털 주소가 표시됨" loading="lazy"></span>
+              <figcaption>ESP32-C3 + MAX485 + OLED 제어 보드</figcaption>
+            </figure>
+            <figure>
+              <span class="ph ratio-shot"><img src="assets/work/work-04-relay-mqtt-8ch.jpg" alt="8채널 릴레이 보드와 온습도 센서 프로브" loading="lazy"></span>
+              <figcaption>8채널 릴레이 보드 + 센서 프로브</figcaption>
+            </figure>
+            <figure>
+              <span class="ph ratio-shot"><img src="assets/work/work-04-relay-mqtt-setup-ui.jpg" alt="IPROTEK · SETUP 모바일 설정 화면 — 공유기 선택, 장치 ID, MQTT 브로커 설정" loading="lazy"></span>
+              <figcaption>IPROTEK · SETUP 모바일 설정 화면 (192.168.4.1)</figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <article class="work-card">
+          <div class="work-copy">
+            <p class="work-meta">조달 등록 장비 · 2024. 11</p>
+            <h3>조달 등록 통합배선용 이더넷 유선 장비 · 광 장비 (내부 제어·전원·PoE 보드 개발)</h3>
+            <p class="work-desc">조달 등록된 통합배선용 이더넷 유선 장비와 광 장비의 내부 제어·전원·PoE 보드 개발 실적입니다. 이더넷 유선 장비는 메인·후면·PoE·전원 보드로, 광 장비는 메인·전원 I/O 보드로 구성되며, 내부 보드의 회로와 PCB를 개발했습니다.</p>
+            <ul class="tags">
+              <li>조달 등록</li><li>통합배선</li><li>이더넷 유선 장비</li><li>광 장비</li><li>PoE</li><li>내부 보드 개발</li>
+            </ul>
+          </div>
+          <div class="work-photos" data-n="2">
+            <figure>
+              <span class="ph ratio-land"><img src="assets/work/work-05-ethernet-internal-board.jpg" alt="이더넷 유선 장비 내부 보드 — 메인·후면·PoE·전원 보드" loading="lazy"></span>
+              <figcaption>이더넷 유선 장비 내부 보드 — 제어·전원·PoE 보드</figcaption>
+            </figure>
+            <figure>
+              <span class="ph ratio-land"><img src="assets/work/work-05-optical-internal-board.jpg" alt="광 장비 내부 보드 — 메인·전원 I/O 보드" loading="lazy"></span>
+              <figcaption>광 장비 내부 보드 — 메인·전원 I/O 보드</figcaption>
+            </figure>
+          </div>
+        </article>
+
+      </div>
     </div>
   </section>
 
