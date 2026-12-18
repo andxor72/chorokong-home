@@ -1061,8 +1061,8 @@
   let retryDelay = 5;            // 지수 백오프 (5→10→20→40→60초)
 
   function scheduleReconnect() {
+    connectInFlight = false;               // 연결 시도 종료 — 재연결 예약 여부와 무관하게 해제
     if (intentionalDisconnect || reconnectTimer) return;
-    connectInFlight = false;
     addLog('SYS', `브로커 연결이 끊겨 ${retryDelay}초 후 자동 재연결합니다`);
     reconnectTimer = setTimeout(() => {
       reconnectTimer = null;
@@ -1076,95 +1076,118 @@
     deviceState.textContent = '🟢 기기 접속 중';
   }
 
+  // 토픽 구독 (SUBACK 확인 로그 포함)
+  function subscribeTopic(filter) {
+    try {
+      mqttClient.subscribe(filter, {
+        qos: 0,
+        onSuccess: (res) => {
+          const granted = (res && res.grantedQos && res.grantedQos.length) ? res.grantedQos[0] : 0;
+          addLog('SYS', `SUBACK ${filter} (QoS ${granted})`);
+        },
+        onFailure: (err) => {
+          addLog('ERR', `구독 거부: ${filter} (code ${err && err.errorCode})`);
+        }
+      });
+    } catch(e) {
+      addLog('ERR', `구독 실패: ${filter} (${e && e.message ? e.message : e})`);
+    }
+  }
+
   function connectMQTT() {
     if (connectInFlight) return;           // 중복 연결 시도 차단
     connectInFlight = true;
-    saveSettings();
-    intentionalDisconnect = false;
-    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
-    const host = cfgHost.value.trim();
-    const port = parseInt(cfgPort.value.trim(), 10) || 8884;
-    const path = cfgPath.value.trim() || '/mqtt';
-    const deviceId = cfgDeviceId.value.trim() || 'relay8';
-    const clientId = 'webdash_' + Math.random().toString(16).substring(2, 10);
-
-    // 이전 클라이언트 정리 (좀비 소켓 방지)
-    if (mqttClient) {
-      mqttClient.onConnectionLost = null;
-      mqttClient.onMessageArrived = null;
-      try { if (mqttClient.isConnected()) mqttClient.disconnect(); } catch(e) {}
-      mqttClient = null;
-    }
-
-    setStatus('connecting');
-    addLog('SYS', `브로커 연결 시도: ${host}:${port}${path} (Device: ${deviceId})`);
-
-    mqttClient = new Paho.MQTT.Client(host, port, path, clientId);
-
-    mqttClient.onConnectionLost = (resp) => {
-      setStatus('offline');
-      addLog('ERR', `브로커 연결 끊김(code ${resp.errorCode}): ${resp.errorMessage}`);
-      scheduleReconnect();
-    };
-
-    mqttClient.onMessageArrived = (message) => {
-      const topic = message.destinationName;
-      const payload = message.payloadString;
-      handleIncomingMessage(topic, payload);
-    };
-
-    const options = {
-      useSSL: cfgSsl.checked,
-      timeout: 5,
-      keepAliveInterval: 20,
-      cleanSession: true,
-      onSuccess: () => {
-        connectInFlight = false;
-        retryDelay = 5;                    // 성공 시 백오프 초기화
-        setStatus('online');
-        addLog('SYS', '브로커 연결 성공!');
-        
-        // 토픽 구독 (상태, 로그, 생존 여부, 릴레이 설정 동기화)
-        const subBase = `iprotek/${deviceId}/`;
-        mqttClient.subscribe(subBase + 'status');
-        mqttClient.subscribe(subBase + 'status_json');
-        mqttClient.subscribe(subBase + 'log');
-        mqttClient.subscribe(subBase + 'state');
-        mqttClient.subscribe(subBase + 'config');
-        mqttClient.subscribe(subBase + 'sensor');
-        mqttClient.subscribe(subBase + 'sensor_config');
-        mqttClient.subscribe(subBase + 'sht');
-        mqttClient.subscribe(subBase + 'modules');
-        mqttClient.subscribe(subBase + 'relay+/status');
-        mqttClient.subscribe(subBase + 'security/alert');
-        mqttClient.subscribe(subBase + 'security/status');
-        mqttClient.subscribe(subBase + 'security/config');
-        addLog('SYS', `토픽 구독 완료: ${subBase}#`);
-
-        // 초기 상태 요청
-        publishCommand('read');
-        publishCommand('sensor');
-      },
-      onFailure: (err) => {
-        connectInFlight = false;
-        setStatus('offline');
-        addLog('ERR', `연결 실패(code ${err.errorCode}): ${err.errorMessage}`);
-        scheduleReconnect();
-      }
-    };
-
-    if (cfgUser.value.trim()) {
-      options.userName = cfgUser.value.trim();
-      options.password = cfgPass.value;
-    }
-
+    let handedToPaho = false;              // connect() 호출까지 도달 시 비동기 콜백이 connectInFlight 해제
     try {
+      saveSettings();
+      intentionalDisconnect = false;
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      const host = cfgHost.value.trim();
+      const port = parseInt(cfgPort.value.trim(), 10) || 8884;
+      const path = cfgPath.value.trim() || '/mqtt';
+      const deviceId = cfgDeviceId.value.trim() || 'relay8';
+      const clientId = 'webdash_' + Math.random().toString(16).substring(2, 10);
+
+      // 이전 클라이언트 정리 (좀비 소켓 방지)
+      // Paho 1.0.1은 onConnectionLost/onMessageArrived에 null을 대입하면 INVALID_TYPE 예외를 던지므로
+      // no-op 함수로 교체한다.
+      if (mqttClient) {
+        const oldClient = mqttClient;
+        mqttClient = null;
+        try {
+          oldClient.onConnectionLost = () => {};
+          oldClient.onMessageArrived = () => {};
+        } catch(e) {}
+        try { if (oldClient.isConnected()) oldClient.disconnect(); } catch(e) {}
+      }
+
+      setStatus('connecting');
+      addLog('SYS', `브로커 연결 시도: ${host}:${port}${path} (Device: ${deviceId})`);
+
+      mqttClient = new Paho.MQTT.Client(host, port, path, clientId);
+
+      mqttClient.onConnectionLost = (resp) => {
+        if (intentionalDisconnect) return;   // 사용자 해제 시 Paho가 code 0으로 호출하므로 무시
+        setStatus('offline');
+        addLog('ERR', `브로커 연결 끊김(code ${resp.errorCode}): ${resp.errorMessage}`);
+        scheduleReconnect();
+      };
+
+      mqttClient.onMessageArrived = (message) => {
+        const topic = message.destinationName;
+        const payload = message.payloadString;
+        handleIncomingMessage(topic, payload);
+      };
+
+      const options = {
+        useSSL: cfgSsl.checked,
+        timeout: 5,
+        keepAliveInterval: 20,
+        cleanSession: true,
+        onSuccess: () => {
+          connectInFlight = false;
+          retryDelay = 5;                    // 성공 시 백오프 초기화
+          setStatus('online');
+          addLog('SYS', '브로커 연결 성공!');
+
+          // 토픽 구독 (상태, 로그, 생존 여부, 릴레이 설정 동기화)
+          const subBase = `iprotek/${deviceId}/`;
+          [
+            'status', 'status_json', 'log', 'state', 'config',
+            'sensor', 'sensor_config', 'sht', 'modules',
+            'security/alert', 'security/status', 'security/config'
+          ].forEach(t => subscribeTopic(subBase + t));
+          // v2.1 모듈별 상태 — HiveMQ 공용 브로커가 레벨 중간 '+' 와일드카드(relay+/status)를
+          // 거부하므로 relay1~relay8 개별 구독 (펌웨어 MBUS_MAX_MODS=8)
+          for (let n = 1; n <= 8; n++) subscribeTopic(`${subBase}relay${n}/status`);
+          addLog('SYS', `토픽 구독 요청 완료: ${subBase}* (20개)`);
+
+          // 초기 상태 요청
+          publishCommand('read');
+          publishCommand('sensor');
+        },
+        onFailure: (err) => {
+          connectInFlight = false;
+          setStatus('offline');
+          addLog('ERR', `연결 실패(code ${err.errorCode}): ${err.errorMessage}`);
+          scheduleReconnect();
+        }
+      };
+
+      if (cfgUser.value.trim()) {
+        options.userName = cfgUser.value.trim();
+        options.password = cfgPass.value;
+      }
+
       mqttClient.connect(options);
+      handedToPaho = true;
     } catch(e) {
-      connectInFlight = false;
       setStatus('offline');
-      addLog('ERR', '연결 예외: ' + e.message);
+      addLog('ERR', '연결 예외: ' + (e && e.message ? e.message : e));
       scheduleReconnect();
+    } finally {
+      // connect() 호출 전에 예외가 나면 비동기 콜백을 받을 수 없으므로 connectInFlight를 반드시 해제
+      if (!handedToPaho) connectInFlight = false;
     }
   }
 
@@ -1173,7 +1196,7 @@
     connectInFlight = false;
     if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
     if (mqttClient && mqttClient.isConnected()) {
-      mqttClient.disconnect();
+      try { mqttClient.disconnect(); } catch(e) {}
       addLog('SYS', '사용자에 의해 연결 해제됨');
     }
     setStatus('offline');
