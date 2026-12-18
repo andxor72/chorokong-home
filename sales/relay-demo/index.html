@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>IPROTEK · MQTT Remote Relay Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Paho MQTT WebSocket Client Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card-bg: rgba(22, 27, 34, 0.85);
+      --card-border: rgba(48, 54, 61, 0.7);
+      --accent: #10b981;
+      --accent-glow: rgba(16, 185, 129, 0.35);
+      --accent-dim: #064e3b;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text: #f0f6fc;
+      --text-muted: #8b949e;
+      --font-mono: 'JetBrains Mono', monospace;
+      --font-display: 'Oswald', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #1a2230 0%, var(--bg) 80%);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 12px;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+    .brand h1 {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      letter-spacing: 1px;
+      line-height: 1.1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .brand h1 span { color: var(--accent); }
+    .brand p {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    /* Status Pill */
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(13, 17, 23, 0.7);
+      border: 1px solid var(--card-border);
+      font-weight: 600;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 6px var(--red);
+    }
+    .status-badge.online .status-dot {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .status-badge.connecting .status-dot {
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+      animation: pulse 1s infinite alternate;
+    }
+    @keyframes pulse { from { opacity: 0.3; } to { opacity: 1; } }
+
+    /* Cards & Panels */
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Settings accordion */
+    details.settings-box {
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      background: rgba(13, 17, 23, 0.5);
+      overflow: hidden;
+      font-size: 0.8rem;
+    }
+    details.settings-box summary {
+      padding: 10px 14px;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    details.settings-box summary:hover {
+      color: var(--text);
+    }
+    .settings-body {
+      padding: 14px;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .input-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 8px;
+    }
+    .input-grid.eq { grid-template-columns: 1fr 1fr; }
+    .input-grid > * { min-width: 0; }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-group label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+    input[type="text"], input[type="password"], input[type="number"], select {
+      background: #0f141c;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 8px 10px;
+      outline: none;
+      transition: border-color 0.2s;
+      min-width: 0;
+      max-width: 100%;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Buttons */
+    button {
+      background: #21262d;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    button:hover:not(:disabled) {
+      background: #30363d;
+      border-color: #8b949e;
+      transform: translateY(-1px);
+    }
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    button.btn-primary {
+      background: var(--accent);
+      color: #0d1117;
+      border-color: var(--accent);
+    }
+    button.btn-primary:hover:not(:disabled) {
+      background: #34d399;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    button.btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    button.btn-danger:hover:not(:disabled) {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    /* Relay Grid */
+    .relay-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 420px) {
+      .relay-grid { grid-template-columns: 1fr; }
+    }
+
+    .relay-card {
+      background: rgba(15, 20, 28, 0.9);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .relay-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+    .relay-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .relay-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .relay-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #30363d;
+      transition: all 0.2s;
+    }
+    .relay-card.active .relay-led {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .relay-desc {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .btn-edit-relay {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.75rem;
+      padding: 0 4px;
+      opacity: 0.5;
+      transition: opacity 0.2s;
+    }
+    .btn-edit-relay:hover { opacity: 1; color: var(--amber); }
+
+    .badge-mode {
+      font-size: 0.62rem;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.06);
+      color: var(--text-muted);
+      margin-left: 2px;
+      font-weight: 500;
+    }
+    .badge-mode.delay {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .btn-pulse {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--amber);
+      border: 1px solid var(--amber);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-pulse:hover {
+      background: var(--amber);
+      color: #000;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+    }
+    .btn-pulse:active { transform: scale(0.96); }
+    .btn-pulse.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #000;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      background: #161b22;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 360px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    .modal-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .modal-btn {
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--card-border);
+      background: #21262d;
+      color: var(--text);
+    }
+    .modal-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #000;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #21262d;
+      border: 1px solid var(--card-border);
+      transition: .25s;
+      border-radius: 24px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #8b949e;
+      transition: .25s;
+      border-radius: 50%;
+    }
+    input:checked + .slider {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+    input:checked + .slider:before {
+      transform: translateX(20px);
+      background-color: #0d1117;
+    }
+
+    /* Group Control Buttons */
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 420px) {
+      .btn-row { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* Delay Form */
+    .delay-form {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .delay-form .field-group { flex: 1; min-width: 100px; }
+    .delay-form button { height: 35px; }
+
+    /* Live Terminal Log */
+    .terminal {
+      background: #090c10;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      height: 160px;
+      overflow-y: auto;
+      font-size: 0.72rem;
+      line-height: 1.5;
+    }
+    .log-line {
+      display: flex;
+      gap: 8px;
+      word-break: break-all;
+    }
+    .log-time { color: #484f58; flex-shrink: 0; }
+    .log-tag { font-weight: 700; flex-shrink: 0; width: 48px; }
+    .log-tag.SEND { color: var(--amber); }
+    .log-tag.RECV { color: #58a6ff; }
+    .log-tag.RELAY { color: var(--accent); }
+    .log-tag.SYS { color: #8b949e; }
+    .log-tag.ERR { color: var(--red); }
+    .log-tag.ENV { color: #22d3ee; }
+    .log-tag.CFG { color: var(--amber); }
+
+    /* Environment sensor cards */
+    .env-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 480px) {
+      .env-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .env-card {
+      background: rgba(15, 20, 28, 0.9);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .env-card .env-icon { font-size: 1.1rem; }
+    .env-card .env-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .env-card .env-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .env-card .env-sub {
+      font-size: 0.62rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Security zone grid + CCTV links */
+    .zone-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 480px) {
+      .zone-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .zone {
+      background: rgba(15, 20, 28, 0.9);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .zone small { display: block; font-size: 0.62rem; color: var(--text-muted); font-weight: 500; }
+    .zone.closed { border-color: var(--accent); }
+    .zone.open { border-color: var(--red); background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .zone.na { opacity: 0.45; }
+    .cam-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cam-btn { font-size: 0.72rem; }
+    .cam-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .alert-flash {
+      animation: alertblink 0.6s infinite alternate;
+      border-color: var(--red) !important;
+    }
+    @keyframes alertblink { from { box-shadow: none; } to { box-shadow: 0 0 16px rgba(239,68,68,0.7); } }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="brand" style="flex-direction: row; align-items: center; gap: 12px;">
+      <img src="iprotek_logo.png" alt="IPROTEK Logo" style="width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 0 14px rgba(253, 184, 19, 0.35);">
+      <div>
+        <h1>IPROTEK<span>·</span>MQTT</h1>
+        <p>Modbus RTU 8-Ch Relay Global Remote Controller</p>
+      </div>
+    </div>
+    <div class="status-badge" id="statusBadge">
+      <div class="status-dot"></div>
+      <span id="statusText">오프라인</span>
+    </div>
+  </header>
+
+  <!-- Environment Sensor (SHT30 remote) Top Monitor -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">🌡 Environment · SHT30 (원격)</span>
+      <span style="font-size: 0.72rem; color: var(--text-muted);" id="envState">센서 대기 중</span>
+    </div>
+    <div class="env-grid" style="grid-template-columns: 1fr 1fr;">
+      <div class="env-card">
+        <div class="env-icon">🌡</div>
+        <div class="env-val" id="envTemp">--.-℃</div>
+        <div class="env-label">온도 (SHT)</div>
+      </div>
+      <div class="env-card">
+        <div class="env-icon">💧</div>
+        <div class="env-val" id="envHum">--.-%</div>
+        <div class="env-label">습도 (SHT)</div>
+      </div>
+      <div class="env-card" style="display:none;">
+        <div class="env-icon">🧭</div>
+        <div class="env-val" id="envPress">----hPa</div>
+        <div class="env-label">기압</div>
+      </div>
+      <div class="env-card" style="display:none;">
+        <div class="env-icon">⛰</div>
+        <div class="env-val" id="envAlt">----m</div>
+        <div class="env-label">고도</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Broker Connection Settings -->
+  <details class="settings-box" id="settingsDetails" open>    <summary>
+      <span>⚙️ MQTT 브로커 연결 설정</span>
+      <span id="cfgSummary">broker.hivemq.com</span>
+    </summary>
+    <div class="settings-body">
+      <div class="input-grid">
+        <div class="field-group">
+          <label for="cfgHost">브로커 주소 (Host)</label>
+          <input type="text" id="cfgHost" value="broker.hivemq.com" placeholder="예: broker.hivemq.com">
+        </div>
+        <div class="field-group">
+          <label for="cfgPort">포트 (WS/WSS)</label>
+          <input type="number" id="cfgPort" value="8884" placeholder="8884">
+        </div>
+      </div>
+
+      <div class="input-grid">
+        <div class="field-group">
+          <label for="cfgDeviceId">Device ID (토픽 식별자)</label>
+          <input type="text" id="cfgDeviceId" value="relay8" placeholder="예: relay8">
+        </div>
+        <div class="field-group">
+          <label for="cfgPath">WS Path</label>
+          <input type="text" id="cfgPath" value="/mqtt" placeholder="/mqtt">
+        </div>
+      </div>
+
+      <div class="input-grid">
+        <div class="field-group">
+          <label for="cfgUser">사용자 이름 (선택)</label>
+          <input type="text" id="cfgUser" placeholder="HiveMQ Cloud 계정">
+        </div>
+        <div class="field-group">
+          <label for="cfgPass">비밀번호 (선택)</label>
+          <input type="password" id="cfgPass" placeholder="••••••••">
+        </div>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="cfgSsl" checked>
+        <label for="cfgSsl">SSL/TLS 보안 연결 사용 (포트 8884 등 권장)</label>
+      </div>
+
+      <div style="display: flex; gap: 8px; margin-top: 4px;">
+        <button class="btn-primary" id="btnConnect" style="flex: 2;">브로커 연결</button>
+        <button class="btn-danger" id="btnDisconnect" style="flex: 1;" disabled>연결 해제</button>
+      </div>
+      <button id="btnResetWifi" style="width: 100%; margin-top: 6px; background: rgba(245, 158, 11, 0.12); color: var(--amber); border-color: rgba(245, 158, 11, 0.35);">
+        📶 장비 Wi-Fi 재설정 포털 열기 (IPROTEK-SETUP)
+      </button>
+    </div>
+  </details>
+
+  <!-- 8-Channel Relay Grid -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">8-Channel Relays</span>
+      <span style="font-size: 0.72rem; color: var(--text-muted);" id="deviceState">기기 상태 대기 중</span>
+    </div>
+    <div class="relay-grid" id="relayGrid">
+      <!-- 8개 릴레이가 JS로 동적 렌더링됩니다 -->
+    </div>
+
+    <!-- Group Controls -->
+    <div class="btn-row">
+      <button class="btn-primary" id="btnAllOn">전체 ON</button>
+      <button class="btn-danger" id="btnAllOff">전체 OFF</button>
+      <button id="btnRevAll">전체 반전</button>
+      <button id="btnRead">상태 갱신</button>
+    </div>
+  </div>
+
+  <!-- v2.1 확장 모듈 패널 (1번은 위 기본 패널, 2번부터 동적 생성) -->
+  <div class="panel" id="modPanelWrap" style="display:none;">
+    <div class="panel-header">
+      <span class="panel-title">확장 릴레이 모듈</span>
+      <button id="btnMbuscan" style="padding: 4px 8px; font-size: 0.68rem;">모듈 스캔</button>
+    </div>
+    <div id="modPanels" style="display:flex; flex-direction:column; gap:12px;"></div>
+  </div>
+
+  <!-- Delay Timer Control -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">소프트웨어 딜레이 타이머</span>
+    </div>
+    <div class="delay-form">
+      <div class="field-group">
+        <label for="dlyChannel">채널 선택</label>
+        <select id="dlyChannel">
+          <option value="1">Relay 1</option>
+          <option value="2">Relay 2</option>
+          <option value="3">Relay 3</option>
+          <option value="4">Relay 4</option>
+          <option value="5">Relay 5</option>
+          <option value="6">Relay 6</option>
+          <option value="7">Relay 7</option>
+          <option value="8">Relay 8</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="dlySeconds">유지 시간 (초)</label>
+        <input type="number" id="dlySeconds" value="1.0" min="0.1" max="25.5" step="0.1">
+      </div>
+      <button class="btn-primary" id="btnDlySend">타이머 ON</button>
+    </div>
+  </div>
+
+  <!-- Environment Auto Control (7번=온도, 8번=습도) -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">🌡 환경 자동제어 (7번·8번)</span>
+      <button id="btnSensorRead" style="padding: 4px 8px; font-size: 0.68rem;">센서 읽기</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px; font-size:0.78rem;">
+      <div style="background:rgba(15,20,28,0.6); border:1px solid var(--card-border); border-radius:8px; padding:10px 12px;">
+        <div class="checkbox-row" style="margin-bottom:8px;">
+          <input type="checkbox" id="autoTempEn">
+          <label for="autoTempEn"><b>7번 릴레이 = 온도 연동</b> (<span id="autoTempName">Relay 7</span>)</label>
+        </div>
+        <div class="input-grid eq">
+          <div class="field-group">
+            <label for="autoTempOn" id="autoTempOnLabel">ON 온도 (≥ ℃)</label>
+            <input type="number" id="autoTempOn" step="0.5" value="30">
+          </div>
+          <div class="field-group">
+            <label for="autoTempOff" id="autoTempOffLabel">OFF 온도 (≤ ℃)</label>
+            <input type="number" id="autoTempOff" step="0.5" value="28">
+          </div>
+        </div>
+        <div class="field-group" style="margin-top:8px;">
+          <label for="autoTempMode">온도 동작 방향</label>
+          <select id="autoTempMode">
+            <option value="0">냉방: ON값 이상에서 ON (환풍기)</option>
+            <option value="1">난방: OFF값 이하에서 ON (히터)</option>
+          </select>
+        </div>
+        <div class="input-grid eq" style="margin-top:8px;">
+          <div class="field-group">
+            <label for="autoTempMinOn">최소 ON 유지 (초)</label>
+            <input type="number" id="autoTempMinOn" min="0" max="600" value="60">
+          </div>
+          <div class="field-group">
+            <label for="autoTempMinOff">최소 OFF 휴지 (초)</label>
+            <input type="number" id="autoTempMinOff" min="0" max="600" value="60">
+          </div>
+        </div>
+        <div class="field-group" style="margin-top:8px;">
+          <label for="autoTempCal">온도 보정 (℃, 자가발열 오프셋)</label>
+          <input type="number" id="autoTempCal" step="0.5" min="-10" max="10" value="0">
+        </div>
+      </div>
+      <div style="background:rgba(15,20,28,0.6); border:1px solid var(--card-border); border-radius:8px; padding:10px 12px;">
+        <div class="checkbox-row" style="margin-bottom:8px;">
+          <input type="checkbox" id="autoHumEn">
+          <label for="autoHumEn"><b>8번 릴레이 = 습도 연동</b> (<span id="autoHumName">Relay 8</span>)</label>
+        </div>
+        <div class="input-grid eq">
+          <div class="field-group">
+            <label for="autoHumOn">ON 습도 (≥ %)</label>
+            <input type="number" id="autoHumOn" step="1" value="70">
+          </div>
+          <div class="field-group">
+            <label for="autoHumOff">OFF 습도 (≤ %)</label>
+            <input type="number" id="autoHumOff" step="1" value="60">
+          </div>
+        </div>
+        <div class="input-grid eq" style="margin-top:8px;">
+          <div class="field-group">
+            <label for="autoHumMinOn">최소 ON 유지 (초)</label>
+            <input type="number" id="autoHumMinOn" min="0" max="600" value="60">
+          </div>
+          <div class="field-group">
+            <label for="autoHumMinOff">최소 OFF 휴지 (초)</label>
+            <input type="number" id="autoHumMinOff" min="0" max="600" value="60">
+          </div>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="autoSeaLevel">해면기압 기준 (고도 환산용 hPa)</label>
+        <input type="number" id="autoSeaLevel" step="0.1" value="1013.2">
+      </div>
+      <button class="btn-primary" id="btnSensorSave" style="width:100%;">자동제어 설정 장비에 저장</button>
+      <div style="font-size:0.68rem; color:var(--text-muted);">※ 안전모드: ON/OFF 뒤바뀌면 자동정렬, 갭(온도0.5℃/습도2%) 강제, 부팅 30초 안정화, 센서 3회실패시 안전OFF. 7/8번 제목은 ✏️에서 자유 변경.</div>
+    </div>
+  </div>
+
+  <!-- Security (v2.0: LD2402 radar + doors, CCTV ready) -->
+  <div class="panel" id="secPanel">
+    <div class="panel-header">
+      <span class="panel-title">🛡 방범 모드</span>
+      <button id="btnSecRefresh" style="padding: 4px 8px; font-size: 0.68rem;">상태 확인</button>
+    </div>
+    <div class="checkbox-row" style="margin-bottom:8px;">
+      <input type="checkbox" id="secArmed">
+      <label for="secArmed"><b>경계 모드 (Armed)</b> <span id="secModeText" style="color:var(--text-muted);">- 해제됨: 수동 확인만</span></label>
+      <button id="btnSecApply" style="padding: 4px 12px; font-size: 0.72rem; margin-left: auto;">적용</button>
+    </div>
+    <div class="checkbox-row" style="margin-bottom:8px;">
+      <input type="checkbox" id="secSirenEn" checked>
+      <label for="secSirenEn">사이렌 릴레이 사용 (6번) — 해제 시 타 용도로 사용 가능</label>
+    </div>
+    <div class="env-grid">
+      <div class="env-card">
+        <div class="env-icon">📡</div>
+        <div class="env-val" id="secRadar">--</div>
+        <div class="env-label">레이더 재실</div>
+      </div>
+      <div class="env-card">
+        <div class="env-icon">🚨</div>
+        <div class="env-val" id="secSiren">--</div>
+        <div class="env-label">사이렌 (6번)</div>
+      </div>
+      <div class="env-card">
+        <div class="env-icon">🚪</div>
+        <div class="env-val" id="secDoors">--</div>
+        <div class="env-label">도어 8존</div>
+      </div>
+      <div class="env-card">
+        <div class="env-icon">🔇</div>
+        <div class="env-val" style="font-size:0.8rem;"><input type="checkbox" id="secMute"> 음소거</div>
+        <div class="env-label">경보음 설정</div>
+      </div>
+    </div>
+    <div class="zone-grid" id="doorGrid"></div>
+    <div style="font-size:0.68rem; color:var(--text-muted); margin-top:8px;">CCTV (카메라 준비 후 URL 설정 시 활성화)</div>
+    <div class="cam-row" id="camLinks"></div>
+  </div>
+
+  <!-- Security alert popup -->
+  <div class="modal-overlay" id="secAlertModal">
+    <div class="modal-card alert-flash">
+      <div class="modal-title"><span>🚨 침입 경보</span></div>
+      <div id="secAlertText" style="font-size:0.85rem; margin-bottom:6px;">-</div>
+      <div id="secAlertCam" style="font-size:0.75rem; color:var(--text-muted);"></div>
+      <div class="modal-actions">
+        <button class="modal-btn" id="btnAlertOk">확인</button>
+        <button class="modal-btn" id="btnAlertCam" style="display:none;">CCTV 보기</button>
+        <button class="modal-btn primary" id="btnAlertDisarm">경계 해제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Realtime Terminal Log -->  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">실시간 MQTT 통신 로그</span>
+      <button id="btnClearLog" style="padding: 4px 8px; font-size: 0.68rem;">로그 지우기</button>
+    </div>
+    <div class="terminal" id="terminal"></div>
+  </div>
+
+  <!-- 릴레이 설정 편집 모달 -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span id="modalChTitle">릴레이 설정</span>
+        <button class="btn-edit-relay" style="font-size:1rem; opacity:1;" onclick="closeEditModal()">✕</button>
+      </div>
+      <input type="hidden" id="modalCh">
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; font-size:0.75rem; color:var(--text-muted); margin-bottom:5px;">릴레이 명칭</label>
+        <input type="text" id="modalName" style="width:100%; padding:8px 10px; background:#0d1117; border:1px solid var(--card-border); border-radius:6px; color:#fff; font-family:var(--font-mono); font-size:0.85rem;">
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; font-size:0.75rem; color:var(--text-muted); margin-bottom:5px;">동작 모드</label>
+        <select id="modalMode" style="width:100%; padding:8px; background:#0d1117; border:1px solid var(--card-border); border-radius:6px; color:#fff; font-family:var(--font-mono); font-size:0.85rem;" onchange="document.getElementById('modalDelayGroup').style.display = (this.value==='delay'?'block':'none')">
+          <option value="toggle">일반 토글 (ON/OFF 유지)</option>
+          <option value="delay">자동 꺼짐 딜레이 (인칭/펄스)</option>
+        </select>
+      </div>
+      <div id="modalDelayGroup" style="margin-bottom: 14px; display:none;">
+        <label style="display:block; font-size:0.75rem; color:var(--text-muted); margin-bottom:5px;">자동 꺼짐 시간 (초)</label>
+        <input type="number" id="modalDelay" min="1" max="3600" value="3" style="width:100%; padding:8px 10px; background:#0d1117; border:1px solid var(--card-border); border-radius:6px; color:#fff; font-family:var(--font-mono); font-size:0.85rem;">
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn" onclick="closeEditModal()">취소</button>
+        <button class="modal-btn primary" onclick="saveRelayEdit()">장비에 저장 및 동기화</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const RELAY_COUNT = 8;
+  let relayStates = new Array(RELAY_COUNT).fill(false);
+  let relayConfigs = [];
+  for (let i = 1; i <= RELAY_COUNT; i++) {
+    relayConfigs.push({ ch: i, name: `Relay ${i}`, mode: 'toggle', delay: 3 });
+  }
+
+  let mqttClient = null;
+  let isConnected = false;
+
+  // DOM Elements
+  const statusBadge = document.getElementById('statusBadge');
+  const statusText = document.getElementById('statusText');
+  const relayGrid = document.getElementById('relayGrid');
+  const terminal = document.getElementById('terminal');
+  const deviceState = document.getElementById('deviceState');
+
+  const cfgHost = document.getElementById('cfgHost');
+  const cfgPort = document.getElementById('cfgPort');
+  const cfgPath = document.getElementById('cfgPath');
+  const cfgDeviceId = document.getElementById('cfgDeviceId');
+  const cfgUser = document.getElementById('cfgUser');
+  const cfgPass = document.getElementById('cfgPass');
+  const cfgSsl = document.getElementById('cfgSsl');
+  const cfgSummary = document.getElementById('cfgSummary');
+
+  const btnConnect = document.getElementById('btnConnect');
+  const btnDisconnect = document.getElementById('btnDisconnect');
+  const settingsDetails = document.getElementById('settingsDetails');
+
+  // 1. 설정 불러오기 및 저장 (localStorage)
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem('iprotek_mqtt_config') || '{}');
+      if (s.host) cfgHost.value = s.host;
+      if (s.port) cfgPort.value = s.port;
+      if (s.path) cfgPath.value = s.path;
+      if (s.deviceId) cfgDeviceId.value = s.deviceId;
+      if (s.user) cfgUser.value = s.user;
+      if (s.ssl !== undefined) cfgSsl.checked = s.ssl;
+      cfgSummary.textContent = cfgHost.value;
+    } catch(e) {}
+  }
+
+  function saveSettings() {
+    const s = {
+      host: cfgHost.value.trim(),
+      port: cfgPort.value.trim(),
+      path: cfgPath.value.trim(),
+      deviceId: cfgDeviceId.value.trim(),
+      user: cfgUser.value.trim(),
+      ssl: cfgSsl.checked
+    };
+    localStorage.setItem('iprotek_mqtt_config', JSON.stringify(s));
+    cfgSummary.textContent = s.host || 'broker.hivemq.com';
+  }
+
+  // 2. 8개 릴레이 UI 동적 생성 (이름 및 모드 반영)
+  function initRelayGrid() {
+    relayGrid.innerHTML = '';
+    for (let i = 1; i <= RELAY_COUNT; i++) {
+      const cfg = relayConfigs.find(x => x.ch === i) || { ch: i, name: `Relay ${i}`, mode: 'toggle', delay: 3 };
+      const card = document.createElement('div');
+      card.className = 'relay-card';
+      card.id = `relayCard_${i}`;
+
+      let controlHtml = '';
+      if (cfg.mode === 'delay') {
+        controlHtml = `
+          <button class="btn-pulse" id="relayPulse_${i}" onclick="triggerPulse(${i})">
+            <span>⚡</span> <span id="pulseLabel_${i}">${cfg.delay}s 작동</span>
+          </button>
+        `;
+      } else {
+        controlHtml = `
+          <label class="switch">
+            <input type="checkbox" id="relaySwitch_${i}" onchange="toggleRelay(${i}, this.checked)">
+            <span class="slider"></span>
+          </label>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="relay-info">
+          <div class="relay-title">
+            <span class="relay-led"></span>
+            <span id="relayTitle_${i}">${escapeHtml(cfg.name)}</span>
+            <span class="badge-mode ${cfg.mode}">${cfg.mode === 'delay' ? cfg.delay + 's 딜레이' : '토글'}</span>
+            <button class="btn-edit-relay" title="이름/모드 편집" onclick="openEditModal(${i})">✏️</button>
+          </div>
+          <span class="relay-desc" id="relayDesc_${i}">OFF</span>
+        </div>
+        ${controlHtml}
+      `;
+      relayGrid.appendChild(card);
+    }
+  }
+
+  function updateRelayUI(index, isOn) {
+    relayStates[index - 1] = isOn;
+    const card = document.getElementById(`relayCard_${index}`);
+    const sw = document.getElementById(`relaySwitch_${index}`);
+    const pulse = document.getElementById(`relayPulse_${index}`);
+    const desc = document.getElementById(`relayDesc_${index}`);
+    if (card && desc) {
+      if (isOn) {
+        card.classList.add('active');
+        if (sw) sw.checked = true;
+        if (pulse) pulse.classList.add('active');
+        desc.textContent = 'ON';
+        desc.style.color = 'var(--accent)';
+      } else {
+        card.classList.remove('active');
+        if (sw) sw.checked = false;
+        if (pulse) pulse.classList.remove('active');
+        desc.textContent = 'OFF';
+        desc.style.color = 'var(--text-muted)';
+      }
+    }
+  }
+
+  function triggerPulse(num) {
+    publishCommand(`r${num}1`);
+    updateRelayUI(num, true);
+  }
+
+  // 3. 터미널 로그 출력
+  function addLog(tag, msg) {
+    const t = new Date();
+    const timeStr = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+    const row = document.createElement('div');
+    row.className = 'log-line';
+    row.innerHTML = `<span class="log-time">${timeStr}</span><span class="log-tag ${tag}">[${tag}]</span><span>${escapeHtml(msg)}</span>`;
+    terminal.appendChild(row);
+    while (terminal.childElementCount > 250) terminal.removeChild(terminal.firstChild);
+    terminal.scrollTop = terminal.scrollHeight;
+  }
+
+  function escapeHtml(s) {
+    if (!s) return '';
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  // 4. 상태 변경
+  function setStatus(status) {
+    statusBadge.className = 'status-badge ' + status;
+    if (status === 'online') {
+      statusText.textContent = '연결됨';
+      btnConnect.disabled = true;
+      btnDisconnect.disabled = false;
+      isConnected = true;
+      settingsDetails.removeAttribute('open');
+    } else if (status === 'connecting') {
+      statusText.textContent = '연결 중...';
+      btnConnect.disabled = true;
+      btnDisconnect.disabled = false;
+    } else {
+      statusText.textContent = '오프라인';
+      btnConnect.disabled = false;
+      btnDisconnect.disabled = true;
+      isConnected = false;
+      deviceState.textContent = '연결 끊김';
+    }
+  }
+
+  // 5. MQTT 연결 및 이벤트 핸들러
+  let intentionalDisconnect = false;
+  let reconnectTimer = null;
+  let connectInFlight = false;   // 동시 연결 시도 방지 (무한 루프 차단)
+  let retryDelay = 5;            // 지수 백오프 (5→10→20→40→60초)
+
+  function scheduleReconnect() {
+    if (intentionalDisconnect || reconnectTimer) return;
+    connectInFlight = false;
+    addLog('SYS', `브로커 연결이 끊겨 ${retryDelay}초 후 자동 재연결합니다`);
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      if (!isConnected && !intentionalDisconnect) connectMQTT();
+    }, retryDelay * 1000);
+    retryDelay = Math.min(retryDelay * 2, 60); // 성공 시 초기화
+  }
+
+  function markDeviceAlive() {
+    // 데이터가 흐르면 기기는 살아있는 것 (오래된 retained offline 보정)
+    deviceState.textContent = '🟢 기기 접속 중';
+  }
+
+  function connectMQTT() {
+    if (connectInFlight) return;           // 중복 연결 시도 차단
+    connectInFlight = true;
+    saveSettings();
+    intentionalDisconnect = false;
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    const host = cfgHost.value.trim();
+    const port = parseInt(cfgPort.value.trim(), 10) || 8884;
+    const path = cfgPath.value.trim() || '/mqtt';
+    const deviceId = cfgDeviceId.value.trim() || 'relay8';
+    const clientId = 'webdash_' + Math.random().toString(16).substring(2, 10);
+
+    // 이전 클라이언트 정리 (좀비 소켓 방지)
+    if (mqttClient) {
+      mqttClient.onConnectionLost = null;
+      mqttClient.onMessageArrived = null;
+      try { if (mqttClient.isConnected()) mqttClient.disconnect(); } catch(e) {}
+      mqttClient = null;
+    }
+
+    setStatus('connecting');
+    addLog('SYS', `브로커 연결 시도: ${host}:${port}${path} (Device: ${deviceId})`);
+
+    mqttClient = new Paho.MQTT.Client(host, port, path, clientId);
+
+    mqttClient.onConnectionLost = (resp) => {
+      setStatus('offline');
+      addLog('ERR', `브로커 연결 끊김(code ${resp.errorCode}): ${resp.errorMessage}`);
+      scheduleReconnect();
+    };
+
+    mqttClient.onMessageArrived = (message) => {
+      const topic = message.destinationName;
+      const payload = message.payloadString;
+      handleIncomingMessage(topic, payload);
+    };
+
+    const options = {
+      useSSL: cfgSsl.checked,
+      timeout: 5,
+      keepAliveInterval: 20,
+      cleanSession: true,
+      onSuccess: () => {
+        connectInFlight = false;
+        retryDelay = 5;                    // 성공 시 백오프 초기화
+        setStatus('online');
+        addLog('SYS', '브로커 연결 성공!');
+        
+        // 토픽 구독 (상태, 로그, 생존 여부, 릴레이 설정 동기화)
+        const subBase = `iprotek/${deviceId}/`;
+        mqttClient.subscribe(subBase + 'status');
+        mqttClient.subscribe(subBase + 'status_json');
+        mqttClient.subscribe(subBase + 'log');
+        mqttClient.subscribe(subBase + 'state');
+        mqttClient.subscribe(subBase + 'config');
+        mqttClient.subscribe(subBase + 'sensor');
+        mqttClient.subscribe(subBase + 'sensor_config');
+        mqttClient.subscribe(subBase + 'sht');
+        mqttClient.subscribe(subBase + 'modules');
+        mqttClient.subscribe(subBase + 'relay+/status');
+        mqttClient.subscribe(subBase + 'security/alert');
+        mqttClient.subscribe(subBase + 'security/status');
+        mqttClient.subscribe(subBase + 'security/config');
+        addLog('SYS', `토픽 구독 완료: ${subBase}#`);
+
+        // 초기 상태 요청
+        publishCommand('read');
+        publishCommand('sensor');
+      },
+      onFailure: (err) => {
+        connectInFlight = false;
+        setStatus('offline');
+        addLog('ERR', `연결 실패(code ${err.errorCode}): ${err.errorMessage}`);
+        scheduleReconnect();
+      }
+    };
+
+    if (cfgUser.value.trim()) {
+      options.userName = cfgUser.value.trim();
+      options.password = cfgPass.value;
+    }
+
+    try {
+      mqttClient.connect(options);
+    } catch(e) {
+      connectInFlight = false;
+      setStatus('offline');
+      addLog('ERR', '연결 예외: ' + e.message);
+      scheduleReconnect();
+    }
+  }
+
+  function disconnectMQTT() {
+    intentionalDisconnect = true;
+    connectInFlight = false;
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    if (mqttClient && mqttClient.isConnected()) {
+      mqttClient.disconnect();
+      addLog('SYS', '사용자에 의해 연결 해제됨');
+    }
+    setStatus('offline');
+  }
+
+  // 6. 메시지 수신 처리
+  let sensorModel = '';
+  function updateEnvUI(t, h, p, alt) {
+    if (t !== undefined && t !== null && !isNaN(t)) document.getElementById('envTemp').textContent = Number(t).toFixed(1) + '℃';
+    if (h !== undefined && h !== null && !isNaN(h)) document.getElementById('envHum').textContent = Number(h).toFixed(1) + '%';
+    if (p !== undefined && p !== null && !isNaN(p)) document.getElementById('envPress').textContent = Math.round(Number(p)) + 'hPa';
+    if (alt !== undefined && alt !== null && !isNaN(alt)) document.getElementById('envAlt').textContent = Math.round(Number(alt)) + 'm';
+    document.getElementById('envState').textContent = (sensorModel ? sensorModel + ' · ' : '') + '업데이트 ' + new Date().toLocaleTimeString();
+  }
+
+  // ---- v2.0 Security ----
+  let secZones = [];
+  for (let i = 1; i <= 8; i++) secZones.push({ z: i, name: `도어 ${i}`, type: 0, cam: '' });
+  let secDoorOk = false;
+  let secAlertCamUrl = '';
+
+  function initDoorGrid() {
+    const g = document.getElementById('doorGrid');
+    g.innerHTML = '';
+    secZones.forEach(z => {
+      const d = document.createElement('div');
+      d.className = 'zone na';
+      d.id = `zone_${z.z}`;
+      d.innerHTML = `${z.z}번<small>${escapeHtml(z.name)}</small><span>미장착</span>`;
+      g.appendChild(d);
+    });
+  }
+
+  function updateSecStatusUI(mode, zones, radar, siren, doorOk, sirenEn) {
+    const armed = (mode === 'armed');
+    document.getElementById('secArmed').checked = armed;
+    document.getElementById('secModeText').textContent = armed ? '- 경계중: 감시·경보 동작' : '- 해제됨: 수동 확인만';
+    document.getElementById('secRadar').textContent = radar ? '재실' : '없음';
+    document.getElementById('secRadar').style.color = radar ? 'var(--red)' : 'var(--accent)';
+    document.getElementById('secSiren').textContent = siren ? 'ON' : 'OFF';
+    document.getElementById('secSiren').style.color = siren ? 'var(--red)' : 'var(--text-muted)';
+    if (sirenEn !== undefined) document.getElementById('secSirenEn').checked = !!sirenEn;    secDoorOk = !!doorOk;
+    let openCnt = 0;
+    (zones || []).forEach((v, i) => {
+      const el = document.getElementById(`zone_${i + 1}`);
+      if (!el) return;
+      const cfg = secZones[i] || { name: `도어 ${i + 1}` };
+      if (!secDoorOk) {
+        el.className = 'zone na';
+        el.innerHTML = `${i + 1}번<small>${escapeHtml(cfg.name)}</small><span>미장착</span>`;
+      } else if (v === 1) {
+        openCnt++;
+        el.className = 'zone open';
+        el.innerHTML = `${i + 1}번<small>${escapeHtml(cfg.name)}</small><span>열림</span>`;
+      } else {
+        el.className = 'zone closed';
+        el.innerHTML = `${i + 1}번<small>${escapeHtml(cfg.name)}</small><span>닫힘</span>`;
+      }
+    });
+    document.getElementById('secDoors').textContent = secDoorOk ? (openCnt ? openCnt + '곳 열림' : '전체 닫힘') : 'IC 없음';
+  }
+
+  function applySecConfig(d) {
+    if (d.armed !== undefined) {
+      const armed = !!(d.armed === true || d.armed === 1);
+      document.getElementById('secArmed').checked = armed;
+    }
+    if (d.sirenEn !== undefined) document.getElementById('secSirenEn').checked = !!(d.sirenEn === true || d.sirenEn === 1);
+    if (d.zones && Array.isArray(d.zones)) {
+      d.zones.forEach(z => {
+        const t = secZones.find(x => x.z === z.z);
+        if (t) {
+          if (z.name) t.name = z.name;
+          if (z.type !== undefined) t.type = z.type;
+          if (z.cam !== undefined) t.cam = z.cam;
+        }
+      });
+      renderCamLinks();
+    }
+    if (d.sirenRelay) {
+      const labels = document.querySelectorAll('#secPanel .env-label');
+      if (labels[1]) labels[1].textContent = `사이렌 (${d.sirenRelay}번)`;
+    }
+  }
+
+  function renderCamLinks() {
+    const row = document.getElementById('camLinks');
+    row.innerHTML = '';
+    let any = false;
+    secZones.forEach(z => {
+      if (z.cam && z.cam.trim()) {
+        any = true;
+        const b = document.createElement('button');
+        b.className = 'cam-btn';
+        b.textContent = `📷 ${z.name} CCTV`;
+        b.onclick = () => window.open(z.cam, '_blank', 'width=800,height=600');
+        row.appendChild(b);
+      }
+    });
+    if (!any) {
+      const b = document.createElement('button');
+      b.className = 'cam-btn';
+      b.textContent = 'CCTV 준비중 (URL 미설정)';
+      b.disabled = true;
+      row.appendChild(b);
+    }
+  }
+
+  function secBeep(freq, ms, times) {
+    if (document.getElementById('secMute').checked) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      let t = ctx.currentTime;
+      for (let i = 0; i < (times || 1); i++) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'square';
+        o.frequency.value = freq;
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + ms / 1000);
+        t += ms / 1000 + 0.15;
+      }
+    } catch(e) {}
+  }
+
+  function showSecAlert(alert) {
+    const name = alert.name || `존 ${alert.zone}`;
+    const src = alert.src === 'radar' ? '레이더' : `도어 ${alert.zone}번`;
+    document.getElementById('secAlertText').textContent = `${src} 감지: ${name}`;
+    const z = secZones.find(x => x.z === alert.zone);
+    secAlertCamUrl = (z && z.cam) ? z.cam : '';
+    const camEl = document.getElementById('secAlertCam');
+    const camBtn = document.getElementById('btnAlertCam');
+    if (secAlertCamUrl) {
+      camEl.textContent = 'CCTV: ' + secAlertCamUrl;
+      camBtn.style.display = '';
+    } else {
+      camEl.textContent = 'CCTV 미설정 (카메라 준비 후 연동)';
+      camBtn.style.display = 'none';
+    }
+    document.getElementById('secAlertModal').classList.add('open');
+    secBeep(880, 200, 3);
+    markDeviceAlive();
+  }
+
+  function applySensorConfig(d) {
+    if (d.tempEn !== undefined) document.getElementById('autoTempEn').checked = !!(d.tempEn === true || d.tempEn === 1);
+    if (d.tempOn !== undefined) document.getElementById('autoTempOn').value = d.tempOn;
+    if (d.tempOff !== undefined) document.getElementById('autoTempOff').value = d.tempOff;
+    if (d.tempMode !== undefined) {
+      document.getElementById('autoTempMode').value = d.tempMode;
+      updateTempLabels();
+    }
+    if (d.tempMinOn !== undefined) document.getElementById('autoTempMinOn').value = d.tempMinOn;
+    if (d.tempMinOff !== undefined) document.getElementById('autoTempMinOff').value = d.tempMinOff;
+    if (d.tempCal !== undefined) document.getElementById('autoTempCal').value = d.tempCal;
+    if (d.humEn !== undefined) document.getElementById('autoHumEn').checked = !!(d.humEn === true || d.humEn === 1);
+    if (d.humOn !== undefined) document.getElementById('autoHumOn').value = d.humOn;
+    if (d.humOff !== undefined) document.getElementById('autoHumOff').value = d.humOff;
+    if (d.humMinOn !== undefined) document.getElementById('autoHumMinOn').value = d.humMinOn;
+    if (d.humMinOff !== undefined) document.getElementById('autoHumMinOff').value = d.humMinOff;
+    if (d.seaLevel !== undefined) document.getElementById('autoSeaLevel').value = d.seaLevel;
+    if (d.tempRelayName) document.getElementById('autoTempName').textContent = d.tempRelayName;
+    if (d.humRelayName) document.getElementById('autoHumName').textContent = d.humRelayName;
+    if (d.model) {
+      sensorModel = d.model;
+      if (d.hasHum === false) {
+        document.getElementById('envHum').textContent = '--.-%';
+        addLog('SYS', '습도 미지원 모듈(' + d.model + '): 8번 습도 자동제어 비활성');
+      }
+    }
+    if (d.hasSensor === false) document.getElementById('envState').textContent = '로컬 센서 없음';
+  }
+
+  function handleIncomingMessage(topic, payload) {
+    const deviceId = cfgDeviceId.value.trim();
+    // v2.1 모듈별 상태 (relay<N>/status) — 기존 /status 분기보다 먼저 처리
+    let mRelay = topic.match(/\/relay(\d+)\/status$/);
+    if (mRelay) {
+      const modN = parseInt(mRelay[1], 10);
+      updateModUI(modN, payload);
+      markDeviceAlive();
+      return;
+    }
+    if (topic.endsWith('/modules')) {
+      try {
+        const d = JSON.parse(payload);
+        if (d && d.modules) renderModPanels(d.modules);
+      } catch(e) {}
+      return;
+    }
+    if (topic.endsWith('/security/alert')) {
+      try {
+        const d = JSON.parse(payload);
+        showSecAlert(d);
+        addLog('RELAY', `침입 경보: ${d.src} ${d.name || ''}`);
+      } catch(e) {}
+      return;
+    } else if (topic.endsWith('/security/status')) {
+      try {
+        const d = JSON.parse(payload);
+        updateSecStatusUI(d.mode, d.zones, d.radar === 1, d.siren === 1, d.doorOk === 1, d.sirenEn === undefined ? undefined : d.sirenEn === 1);
+        markDeviceAlive();
+      } catch(e) {}
+      return;
+    } else if (topic.endsWith('/security/config')) {
+      try {
+        const d = JSON.parse(payload);
+        applySecConfig(d);
+        addLog('CFG', '방범 설정(존·카메라) 동기화 완료');
+      } catch(e) {}
+      return;
+    }
+    if (topic.endsWith('/sht')) {
+      try {
+        const d = JSON.parse(payload);
+        updateEnvUI(d.t, d.h, null, null);
+        document.getElementById('envState').textContent = `SHT${d.sid} · 업데이트 ` + new Date().toLocaleTimeString();
+        markDeviceAlive();
+        addLog('ENV', `SHT${d.sid} T:${d.t}℃ H:${d.h}%`);
+      } catch(e) {}
+      return;
+    }
+    if (topic.endsWith('/sensor')) {
+      try {
+        const d = JSON.parse(payload);
+        updateEnvUI(d.t, d.h, d.p, d.alt);
+        markDeviceAlive();
+        addLog('ENV', `T:${d.t}℃ H:${d.h}% P:${d.p}hPa Alt:${d.alt}m`);
+      } catch(e) {}
+      return;
+    } else if (topic.endsWith('/sensor_config')) {
+      try {
+        const d = JSON.parse(payload);
+        applySensorConfig(d);
+        addLog('CFG', '환경 자동제어(7번온도/8번습도) 동기화 완료');
+      } catch(e) {}
+      return;
+    } else if (topic.endsWith('/status_json')) {
+      try {
+        const d = JSON.parse(payload);
+        if (d && d.env) updateEnvUI(d.env.t, d.env.h, d.env.p, d.env.alt);
+        if (d && d.relays) {
+          for (let i = 0; i < RELAY_COUNT && i < d.relays.length; i++) updateRelayUI(i + 1, d.relays[i] === 1);
+        }
+        markDeviceAlive();
+        return;
+      } catch(e) {}
+    }
+    if (topic.endsWith('/status')) {
+      // 8비트 문자열 "01000000"
+      for (let i = 0; i < RELAY_COUNT && i < payload.length; i++) {
+        updateRelayUI(i + 1, payload[i] === '1');
+      }
+      markDeviceAlive();
+      addLog('RELAY', `릴레이 상태 동기화: ${payload}`);
+    } else if (topic.endsWith('/config')) {
+      try {
+        const data = JSON.parse(payload);
+        if (data && data.relays && Array.isArray(data.relays)) {
+          data.relays.forEach(r => {
+            const target = relayConfigs.find(x => x.ch === r.ch);
+            if (target) {
+              if (r.name) target.name = r.name;
+              if (r.mode) target.mode = r.mode;
+              if (r.delay) target.delay = r.delay;
+            }
+          });
+          initRelayGrid();
+          for (let i = 0; i < RELAY_COUNT; i++) {
+            updateRelayUI(i + 1, relayStates[i]);
+          }
+          const r7 = relayConfigs.find(x => x.ch === 7);
+          const r8 = relayConfigs.find(x => x.ch === 8);
+          if (r7) document.getElementById('autoTempName').textContent = r7.name;
+          if (r8) document.getElementById('autoHumName').textContent = r8.name;
+          addLog('CFG', '릴레이 명칭 및 딜레이 모드 동기화 완료');
+        }
+      } catch(e) {
+        console.error('Config parse error:', e);
+      }
+    } else if (topic.endsWith('/state')) {
+      deviceState.textContent = (payload === 'online') ? '🟢 기기 접속 중' : '🔴 기기 오프라인';
+      addLog('SYS', `기기 생존 상태(LWT): ${payload}`);
+    } else if (topic.endsWith('/log')) {
+      addLog('RECV', payload);
+    } else {
+      addLog('RECV', `[${topic}] ${payload}`);
+    }
+  }
+
+  // 7. 명령 발행 (Publish)
+  function publishCommand(cmd) {
+    if (!mqttClient || !mqttClient.isConnected()) {
+      addLog('ERR', '명령 전송 실패: 브로커와 연결되어 있지 않습니다.');
+      return;
+    }
+    const deviceId = cfgDeviceId.value.trim() || 'relay8';
+    const topic = `iprotek/${deviceId}/cmd`;
+    const message = new Paho.MQTT.Message(cmd);
+    message.destinationName = topic;
+    message.qos = 1;
+    mqttClient.send(message);
+    addLog('SEND', cmd);
+  }
+
+  function toggleRelay(num, checked) {
+    updateRelayUI(num, checked);
+    publishCommand(`r${num}${checked ? '1' : '0'}`);
+  }
+
+  // ---- v2.1 Multi-module (사용장소명 포함) ----
+  let modList = []; // [{n, sid, ch, loc}]
+  let modStates = {}; // n -> bool[]
+
+  function modPublish(modN, cmd) {
+    if (!mqttClient || !mqttClient.isConnected()) {
+      addLog('ERR', '명령 전송 실패: 브로커와 연결되어 있지 않습니다.');
+      return;
+    }
+    const deviceId = cfgDeviceId.value.trim() || 'relay8';
+    const message = new Paho.MQTT.Message(cmd);
+    message.destinationName = `iprotek/${deviceId}/relay${modN}/cmd`;
+    message.qos = 1;
+    mqttClient.send(message);
+    addLog('SEND', `[M${modN}] ${cmd}`);
+  }
+
+  function publishSetModules() {
+    if (!mqttClient || !mqttClient.isConnected()) {
+      addLog('ERR', '명령 전송 실패: 브로커와 연결되어 있지 않습니다.');
+      return;
+    }
+    const deviceId = cfgDeviceId.value.trim() || 'relay8';
+    const payload = JSON.stringify({ modules: modList.map(m => ({ n: m.n, loc: m.loc || '' })) });
+    const message = new Paho.MQTT.Message(payload);
+    message.destinationName = `iprotek/${deviceId}/set_modules`;
+    message.qos = 1;
+    mqttClient.send(message);
+    addLog('SEND', '[사용장소명 저장]');
+  }
+
+  function renderModPanels(modules) {
+    modList = modules || [];
+    const wrap = document.getElementById('modPanelWrap');
+    const box = document.getElementById('modPanels');
+    box.innerHTML = '';
+    // 1번 모듈은 상단 기본 패널이 담당, 2번부터 동적 생성
+    const extras = modList.filter(m => m.n > 1);
+    wrap.style.display = extras.length ? '' : 'none';
+    extras.forEach(m => {
+      const sec = document.createElement('div');
+      sec.style.cssText = 'background:rgba(15,20,28,0.6); border:1px solid var(--card-border); border-radius:8px; padding:10px 12px;';
+      let cards = '';
+      for (let i = 1; i <= m.ch; i++) {
+        cards += `
+          <div class="relay-card" id="mod${m.n}card_${i}">
+            <div class="relay-info">
+              <div class="relay-title"><span class="relay-led"></span><span>M${m.n}-R${i}</span></div>
+              <span class="relay-desc" id="mod${m.n}desc_${i}">OFF</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="mod${m.n}sw_${i}" onchange="toggleModRelay(${m.n}, ${i}, this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>`;
+      }
+      const locTitle = escapeHtml(m.loc || ('SID:' + m.sid));
+      sec.innerHTML = `
+        <div class="panel-header" style="margin-bottom:8px;">
+          <span class="panel-title">M${m.n} · ${locTitle} · ${m.ch}ch</span>
+          <span>
+            <button style="padding:4px 8px; font-size:0.68rem;" onclick="editModLoc(${m.n})">✏️ 장소</button>
+            <button style="padding:4px 8px; font-size:0.68rem;" onclick="modPublish(${m.n}, 'all1')">전체 ON</button>
+            <button style="padding:4px 8px; font-size:0.68rem;" onclick="modPublish(${m.n}, 'all0')">전체 OFF</button>
+          </span>
+        </div>
+        <div class="relay-grid">${cards}</div>`;
+      box.appendChild(sec);
+      modStates[m.n] = new Array(m.ch).fill(false);
+    });
+    // 1번 모듈 장소명은 기본 패널 타이틀에 반영
+    const m1 = modList.find(x => x.n === 1);
+    if (m1 && m1.loc) {
+      document.querySelectorAll('.panel-title').forEach(el => {
+        if (el.textContent === '8-Channel Relays') el.textContent = `M1 · ${m1.loc}`;
+      });
+    }
+    if (extras.length) addLog('SYS', `확장 모듈 ${extras.length}개 표시 (M2~)`);
+  }
+
+  function editModLoc(modN) {
+    const m = modList.find(x => x.n === modN);
+    if (!m) return;
+    const v = prompt(`M${modN} 사용장소명 (최대 24자, 쉼표 사용 금지)`, m.loc || '');
+    if (v === null) return;
+    m.loc = v.trim().substring(0, 24);
+    publishSetModules();
+    renderModPanels(modList);
+  }
+
+  function updateModUI(modN, binStr) {
+    const m = modList.find(x => x.n === modN);
+    if (!m) return;
+    for (let i = 0; i < m.ch && i < binStr.length; i++) {
+      const isOn = binStr[i] === '1';
+      modStates[modN][i] = isOn;
+      const card = document.getElementById(`mod${modN}card_${i + 1}`);
+      const sw = document.getElementById(`mod${modN}sw_${i + 1}`);
+      const desc = document.getElementById(`mod${modN}desc_${i + 1}`);
+      if (card) card.classList.toggle('active', isOn);
+      if (sw) sw.checked = isOn;
+      if (desc) { desc.textContent = isOn ? 'ON' : 'OFF'; desc.style.color = isOn ? 'var(--accent)' : 'var(--text-muted)'; }
+    }
+  }
+
+  function toggleModRelay(modN, num, checked) {
+    const m = modList.find(x => x.n === modN);
+    const ch = m ? m.ch : 8;
+    if (!modStates[modN] || modStates[modN].length !== ch) modStates[modN] = new Array(ch).fill(false);
+    modStates[modN][num - 1] = checked;
+    updateModUI(modN, modStates[modN].map(v => v ? '1' : '0').join(''));
+    modPublish(modN, `r${num}${checked ? '1' : '0'}`);
+  }
+
+  // 8. 릴레이 설정 편집 모달
+  function openEditModal(ch) {
+    const r = relayConfigs.find(x => x.ch === ch);
+    if (!r) return;
+    document.getElementById('modalCh').value = ch;
+    document.getElementById('modalChTitle').textContent = `CH ${ch} 릴레이 설정`;
+    document.getElementById('modalName').value = r.name;
+    document.getElementById('modalMode').value = r.mode;
+    document.getElementById('modalDelay').value = r.delay || 3;
+    document.getElementById('modalDelayGroup').style.display = (r.mode === 'delay') ? 'block' : 'none';
+    document.getElementById('editModal').classList.add('open');
+  }
+
+  function closeEditModal() {
+    document.getElementById('editModal').classList.remove('open');
+  }
+
+  function saveRelayEdit() {
+    const ch = parseInt(document.getElementById('modalCh').value, 10);
+    const name = document.getElementById('modalName').value.trim() || `Relay ${ch}`;
+    const mode = document.getElementById('modalMode').value;
+    const delay = parseInt(document.getElementById('modalDelay').value, 10) || 3;
+
+    const r = relayConfigs.find(x => x.ch === ch);
+    if (r) {
+      r.name = name;
+      r.mode = mode;
+      r.delay = delay;
+    }
+    initRelayGrid();
+    for (let i = 0; i < RELAY_COUNT; i++) {
+      updateRelayUI(i + 1, relayStates[i]);
+    }
+    closeEditModal();
+
+    // MQTT로 ESP32에 설정 전송 (토픽: iprotek/<devid>/set_config)
+    const deviceId = cfgDeviceId.value.trim() || 'relay8';
+    const topic = `iprotek/${deviceId}/set_config`;
+    const payload = JSON.stringify({ ch, name, mode, delay });
+    const msg = new Paho.MQTT.Message(payload);
+    msg.destinationName = topic;
+    msg.qos = 1;
+    if (mqttClient && mqttClient.isConnected()) {
+      mqttClient.send(msg);
+      addLog('SEND', `[설정변경 전송] CH ${ch}: ${name} (${mode==='delay'?delay+'s 딜레이':'토글'})`);
+    }
+  }
+
+  // 이벤트 리스너 등록
+  btnConnect.addEventListener('click', connectMQTT);
+  btnDisconnect.addEventListener('click', disconnectMQTT);
+
+  document.getElementById('btnAllOn').addEventListener('click', () => publishCommand('all1'));
+  document.getElementById('btnAllOff').addEventListener('click', () => publishCommand('all0'));
+  document.getElementById('btnRevAll').addEventListener('click', () => publishCommand('revall'));
+  document.getElementById('btnRead').addEventListener('click', () => {
+    publishCommand('read');
+    modList.forEach(m => { if (m.n > 1) modPublish(m.n, 'read'); });
+  });
+  document.getElementById('btnMbuscan').addEventListener('click', () => {
+    if (confirm('Modbus ID 1~32를 스캔합니다 (약 4초). 계속하시겠습니까?')) publishCommand('mbuscan');
+  });
+  document.getElementById('btnSensorRead').addEventListener('click', () => publishCommand('sensor'));
+
+  // ---- Security events ----
+  function publishArmedState() {
+    const deviceId = cfgDeviceId.value.trim() || 'relay8';
+    const el = document.getElementById('secArmed');
+    const payload = JSON.stringify({ armed: el.checked ? 1 : 0 });
+    const msg = new Paho.MQTT.Message(payload);
+    msg.destinationName = `iprotek/${deviceId}/set_security_config`;
+    msg.qos = 1;
+    if (mqttClient && mqttClient.isConnected()) {
+      mqttClient.send(msg);
+      addLog('SEND', el.checked ? '[경계 모드 ON]' : '[경계 모드 OFF]');
+    } else {
+      addLog('ERR', '브로커 미연결: 모드 변경 실패');
+      el.checked = !el.checked;
+    }
+  }
+
+  document.getElementById('secArmed').addEventListener('change', publishArmedState);
+  document.getElementById('secSirenEn').addEventListener('change', () => {
+    const deviceId = cfgDeviceId.value.trim() || 'relay8';
+    const el = document.getElementById('secSirenEn');
+    const payload = JSON.stringify({ sirenEn: el.checked ? 1 : 0 });
+    const msg = new Paho.MQTT.Message(payload);
+    msg.destinationName = `iprotek/${deviceId}/set_security_config`;
+    msg.qos = 1;
+    if (mqttClient && mqttClient.isConnected()) {
+      mqttClient.send(msg);
+      addLog('SEND', el.checked ? '[사이렌 릴레이 사용]' : '[사이렌 릴레이 미사용: 6번 타용도]');
+    } else {
+      addLog('ERR', '브로커 미연결: 변경 실패');
+      el.checked = !el.checked;
+    }
+  });
+  document.getElementById('btnSecApply').addEventListener('click', publishArmedState);
+
+  document.getElementById('btnSecRefresh').addEventListener('click', () => publishCommand('sec'));
+  document.getElementById('btnAlertOk').addEventListener('click', () => {
+    document.getElementById('secAlertModal').classList.remove('open');
+  });
+  document.getElementById('btnAlertCam').addEventListener('click', () => {
+    if (secAlertCamUrl) window.open(secAlertCamUrl, '_blank', 'width=800,height=600');
+  });
+  document.getElementById('btnAlertDisarm').addEventListener('click', () => {
+    document.getElementById('secAlertModal').classList.remove('open');
+    document.getElementById('secArmed').checked = false;
+    document.getElementById('secArmed').dispatchEvent(new Event('change'));
+  });
+
+  function updateTempLabels() {
+    const heat = document.getElementById('autoTempMode').value === '1';
+    document.getElementById('autoTempOnLabel').textContent = heat ? 'ON 온도 (≤ ℃)' : 'ON 온도 (≥ ℃)';
+    document.getElementById('autoTempOffLabel').textContent = heat ? 'OFF 온도 (≥ ℃)' : 'OFF 온도 (≤ ℃)';
+  }
+  document.getElementById('autoTempMode').addEventListener('change', updateTempLabels);
+  document.getElementById('btnSensorSave').addEventListener('click', () => {
+    const deviceId = cfgDeviceId.value.trim() || 'relay8';
+    let tempOn = parseFloat(document.getElementById('autoTempOn').value);
+    let tempOff = parseFloat(document.getElementById('autoTempOff').value);
+    let humOn = parseFloat(document.getElementById('autoHumOn').value);
+    let humOff = parseFloat(document.getElementById('autoHumOff').value);
+    const tempModeSel = parseInt(document.getElementById('autoTempMode').value) || 0;
+    if (tempModeSel === 1) { if (tempOn > tempOff) { const t = tempOn; tempOn = tempOff; tempOff = t; } }
+    else { if (tempOff > tempOn) { const t = tempOn; tempOn = tempOff; tempOff = t; } }
+    if (humOff > humOn) { const h = humOn; humOn = humOff; humOff = h; }
+    const payload = JSON.stringify({
+      tempEn: document.getElementById('autoTempEn').checked ? 1 : 0,
+      tempOn, tempOff,
+      tempMode: parseInt(document.getElementById('autoTempMode').value) || 0,
+      tempMinOn: parseInt(document.getElementById('autoTempMinOn').value) || 0,
+      tempMinOff: parseInt(document.getElementById('autoTempMinOff').value) || 0,
+      tempCal: parseFloat(document.getElementById('autoTempCal').value) || 0,
+      humEn: document.getElementById('autoHumEn').checked ? 1 : 0,
+      humOn, humOff,
+      humMinOn: parseInt(document.getElementById('autoHumMinOn').value) || 0,
+      humMinOff: parseInt(document.getElementById('autoHumMinOff').value) || 0,
+      seaLevel: parseFloat(document.getElementById('autoSeaLevel').value) || 1013.2
+    });
+    const topic = `iprotek/${deviceId}/set_sensor_config`;
+    const msg = new Paho.MQTT.Message(payload);
+    msg.destinationName = topic;
+    msg.qos = 1;
+    if (mqttClient && mqttClient.isConnected()) {
+      mqttClient.send(msg);
+      addLog('SEND', '[자동제어 저장] 7번온도/8번습도 → ' + payload);
+    } else {
+      addLog('ERR', '브로커 미연결: 자동제어 저장 실패');
+    }
+  });
+
+  document.getElementById('btnDlySend').addEventListener('click', () => {
+    const ch = document.getElementById('dlyChannel').value;
+    const sec = parseFloat(document.getElementById('dlySeconds').value || '1.0');
+    const units = Math.max(1, Math.min(255, Math.round(sec * 10)));
+    publishCommand(`dly${ch},${units}`);
+  });
+
+  document.getElementById('btnClearLog').addEventListener('click', () => {
+    terminal.innerHTML = '';
+  });
+
+  document.getElementById('btnResetWifi').addEventListener('click', () => {
+    if (confirm('장비의 Wi-Fi 설정을 초기화하고 스마트폰 설정 포털(IPROTEK-SETUP)로 재부팅하시겠습니까?')) {
+      publishCommand('resetwifi');
+      addLog('SYS', '장비 Wi-Fi 초기화 명령(resetwifi) 전송됨.');
+    }
+  });
+
+  // 초기화 실행
+  loadSettings();
+  initRelayGrid();
+  updateTempLabels();
+  initDoorGrid();
+  renderCamLinks();
+  addLog('SYS', '대시보드 준비 완료. [브로커 연결] 버튼을 눌러주세요.');
+</script>
+</body>
+</html>
