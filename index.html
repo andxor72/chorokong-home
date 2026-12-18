@@ -30,7 +30,7 @@
     --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
   }
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
+  html{scroll-behavior:smooth;scroll-padding-top:124px}
   body{
     margin:0;
     font-family:var(--sans);
@@ -45,21 +45,78 @@
   img{max-width:100%}
   .wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
 
-  /* header */
-  .site-header{
-    position:sticky;top:0;z-index:20;
-    background:rgba(255,255,255,.86);
+  /* header: 1단 흰색 바 + 2단 다크 스티키 서브 바 */
+  .site-header{position:sticky;top:0;z-index:20}
+  .header-top{
+    background:rgba(255,255,255,.92);
     backdrop-filter:blur(12px);
     border-bottom:1px solid var(--line);
   }
-  .site-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
-  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;letter-spacing:-0.01em;color:var(--ink)}
+  .header-top-inner{display:flex;align-items:center;gap:20px;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;letter-spacing:-0.01em;color:var(--ink);white-space:nowrap}
   .brand svg{flex:0 0 auto}
-  .brand small{display:block;font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--muted);line-height:1}
-  .nav{display:flex;gap:26px;font-size:14px;font-weight:600}
+  .nav{display:flex;gap:26px;margin-left:auto;font-size:14px;font-weight:600;white-space:nowrap}
   .nav a{text-decoration:none;color:var(--body)}
   .nav a:hover{color:var(--green)}
+  .menu-btn{
+    flex:0 0 auto;width:44px;height:44px;margin-left:auto;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    background:none;border:0;border-radius:10px;cursor:pointer;padding:0;
+  }
+  .nav + .menu-btn{margin-left:0}
+  .menu-btn span{display:block;width:20px;height:2px;border-radius:2px;background:var(--ink)}
+  .menu-btn:hover{background:var(--green-soft)}
+  .menu-btn:focus-visible,.drawer-close:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .header-sub{background:var(--green-deep);color:#e7f6ee}
+  .header-sub-inner{display:flex;align-items:center;gap:24px;height:52px;min-width:0}
+  .sub-label{flex:0 0 auto;font-size:13px;font-weight:800;letter-spacing:.14em}
+  .sub-nav{
+    display:flex;gap:26px;margin:0 auto;font-size:14px;font-weight:600;white-space:nowrap;
+    overflow-x:auto;scrollbar-width:none;min-width:0;
+  }
+  .sub-nav::-webkit-scrollbar{display:none}
+  .sub-nav a{text-decoration:none;color:#cfe8da;padding:6px 2px}
+  .sub-nav a:hover{color:#fff}
+  .sub-cta{display:flex;gap:8px;flex:0 0 auto;margin-left:auto}
+  .sub-nav + .sub-cta{margin-left:0}
+  .pill{
+    display:inline-flex;align-items:center;height:34px;padding:0 16px;
+    background:#fff;color:var(--green-deep);border-radius:999px;
+    font-size:13.5px;font-weight:700;text-decoration:none;white-space:nowrap;
+  }
+  .pill:hover{background:var(--green-soft)}
   .only-sm{display:none}
+
+  /* 우측 히든 서랍 메뉴 */
+  .drawer-backdrop{
+    position:fixed;inset:0;z-index:30;background:rgba(13,26,20,.45);
+    opacity:0;visibility:hidden;transition:opacity .28s ease,visibility .28s;
+  }
+  .drawer-backdrop.open{opacity:1;visibility:visible}
+  .drawer{
+    position:fixed;top:0;right:0;z-index:31;height:100dvh;
+    width:min(340px,88vw);background:#fff;color:var(--body);
+    box-shadow:-16px 0 40px rgba(13,26,20,.18);
+    transform:translateX(100%);visibility:hidden;
+    transition:transform .28s ease,visibility .28s;
+    overflow-y:auto;padding:20px 22px 28px;
+  }
+  .drawer.open{transform:translateX(0);visibility:visible}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .drawer-head h2{font-size:17px;font-weight:800}
+  .drawer-close{
+    width:44px;height:44px;border:0;border-radius:10px;background:none;cursor:pointer;
+    font-size:24px;line-height:1;color:var(--ink);
+  }
+  .drawer-close:hover{background:var(--green-soft)}
+  .drawer-group{margin:18px 0 6px;font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--green);text-transform:uppercase}
+  .drawer-link{display:block;padding:12px 2px;border-bottom:1px solid var(--line);text-decoration:none}
+  .drawer-link b{display:block;font-size:15.5px;color:var(--ink)}
+  .drawer-link span{display:block;font-size:13px;color:var(--muted);line-height:1.55}
+  .drawer-link:hover b{color:var(--green)}
+  .drawer-nav a{display:block;padding:10px 2px;border-bottom:1px solid var(--line);text-decoration:none;font-weight:600;color:var(--body)}
+  .drawer-nav a:hover{color:var(--green)}
+  body.drawer-open{overflow:hidden}
 
   /* hero */
   .hero{
@@ -288,10 +345,18 @@
     .eyebrow{margin-bottom:16px}
     .hero h1{margin-bottom:0}
   }
+  @media (max-width:860px){
+    .nav{display:none}
+    .nav + .menu-btn{margin-left:auto}
+  }
   @media (max-width:640px){
-    .site-header .wrap{height:60px}
-    .nav{gap:16px;font-size:13px}
-    .nav a.hide-sm{display:none}
+    html{scroll-padding-top:116px}
+    .header-top-inner{height:56px;gap:12px}
+    .header-sub-inner{height:48px;gap:14px}
+    .sub-label{font-size:12px}
+    .sub-nav{gap:18px;font-size:13.5px}
+    .pill{height:32px;padding:0 13px;font-size:13px}
+    .pill-wide{display:none}
     .only-lg{display:none}
     .only-sm{display:inline}
     .facts{gap:12px 28px;margin-top:32px}
@@ -308,24 +373,73 @@
 <body>
 
 <header class="site-header">
-  <div class="wrap">
-    <a class="brand" href="/">
-      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="9" fill="#12795a"/>
-        <path d="M21.8 9.4c-3.1-.6-6.3.5-8.3 2.8-1.5 1.7-2.9 3.2-2.9 5.6 0 3.3 2.7 6 6 6 3.5 0 6.4-2.9 6.4-6.4 0-1.6-.5-3.1-1.2-4.4.6-1.2.4-2.5 0-3.6Z" fill="#a9efcb"/>
-        <circle cx="17.9" cy="17.2" r="1.5" fill="#0e3b2c"/>
-      </svg>
-      <span>초록콩<small>CHOROKONG</small></span>
-    </a>
-    <nav class="nav" aria-label="주요 메뉴">
-      <a href="#capabilities">기술 분야</a>
-      <a href="#fields" class="hide-sm">적용 분야</a>
-      <a href="#process" class="hide-sm">진행 방식</a>
-      <a href="sales/sv-guide/"><span class="only-lg">스마트 음성안내기</span><span class="only-sm">음성안내기</span></a>
-      <a href="#contact">문의</a>
-    </nav>
+  <div class="header-top">
+    <div class="wrap header-top-inner">
+      <a class="brand" href="/">
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#12795a"/>
+          <path d="M21.8 9.4c-3.1-.6-6.3.5-8.3 2.8-1.5 1.7-2.9 3.2-2.9 5.6 0 3.3 2.7 6 6 6 3.5 0 6.4-2.9 6.4-6.4 0-1.6-.5-3.1-1.2-4.4.6-1.2.4-2.5 0-3.6Z" fill="#a9efcb"/>
+          <circle cx="17.9" cy="17.2" r="1.5" fill="#0e3b2c"/>
+        </svg>
+        <span>아이프로텍(IPROTEK)</span>
+      </a>
+      <nav class="nav" aria-label="주요 메뉴">
+        <a href="#capabilities">기술 분야</a>
+        <a href="#fields">적용 분야</a>
+        <a href="#work">실적</a>
+        <a href="#process">진행 방식</a>
+        <a href="#contact">문의</a>
+      </nav>
+      <button type="button" class="menu-btn" id="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="site-drawer">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+  <div class="header-sub">
+    <div class="wrap header-sub-inner">
+      <span class="sub-label">IPROTEK</span>
+      <nav class="sub-nav" aria-label="섹션 이동">
+        <a href="#capabilities">핵심역량</a>
+        <a href="#fields">사업분야</a>
+        <a href="#work">실적</a>
+        <a href="#process">프로세스</a>
+      </nav>
+      <div class="sub-cta">
+        <a class="pill" href="#contact">문의하기</a>
+        <a class="pill pill-wide" href="sales/sv-guide/">스마트 음성안내기</a>
+      </div>
+    </div>
   </div>
 </header>
+
+<div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+<aside class="drawer" id="site-drawer" role="dialog" aria-modal="true" aria-label="빠른 이동 메뉴" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>빠른 이동</h2>
+    <button type="button" class="drawer-close" id="drawer-close" aria-label="메뉴 닫기">&times;</button>
+  </div>
+  <p class="drawer-group">제품 · 시연</p>
+  <a class="drawer-link" href="sales/sv-guide/">
+    <b>스마트 음성안내기 제안서</b>
+    <span>도입 제안서·구매담당자용 설명서 다운로드</span>
+  </a>
+  <a class="drawer-link" href="sales/sv-demo/">
+    <b>음성안내기 가상 시연</b>
+    <span>휴대폰에서 바로 여는 가상 장비 시연</span>
+  </a>
+  <a class="drawer-link" href="sales/relay-demo/">
+    <b>릴레이 MQTT 데모</b>
+    <span>ESP32-C3 Modbus 릴레이 웹 대시보드 데모</span>
+  </a>
+  <p class="drawer-group">주요 메뉴</p>
+  <nav class="drawer-nav" aria-label="서랍 주요 메뉴">
+    <a href="#capabilities">기술 분야</a>
+    <a href="#fields">적용 분야</a>
+    <a href="#work">실적</a>
+    <a href="#process">진행 방식</a>
+    <a href="#contact">문의</a>
+  </nav>
+</aside>
 
 <main>
 
@@ -798,6 +912,43 @@
       if (reduce.addEventListener) reduce.addEventListener('change', apply);
       else if (reduce.addListener) reduce.addListener(apply);
     }
+  })();
+
+  /* 우측 히든 서랍 메뉴 열기/닫기 */
+  (function () {
+    var btn = document.getElementById('menu-btn');
+    var drawer = document.getElementById('site-drawer');
+    var backdrop = document.getElementById('drawer-backdrop');
+    var closeBtn = document.getElementById('drawer-close');
+    if (!btn || !drawer || !backdrop || !closeBtn) return;
+    var open = false;
+    if ('inert' in drawer) drawer.inert = true;
+    function setOpen(next) {
+      open = next;
+      drawer.classList.toggle('open', open);
+      backdrop.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+      drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+      if ('inert' in drawer) drawer.inert = !open;
+      document.body.classList.toggle('drawer-open', open);
+      if (open) {
+        /* visibility 전환이 시작된 뒤에 포커스를 옮겨야 적용된다 */
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { if (open) closeBtn.focus(); });
+        });
+      } else btn.focus();
+    }
+    btn.addEventListener('click', function () { setOpen(!open); });
+    closeBtn.addEventListener('click', function () { setOpen(false); });
+    backdrop.addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) {
+      if (open && (e.key === 'Escape' || e.key === 'Esc')) setOpen(false);
+    });
+    drawer.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('a') : null;
+      if (a) setOpen(false);
+    });
   })();
 </script>
 
