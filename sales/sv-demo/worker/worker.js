@@ -960,6 +960,52 @@ function ttsOverLimit(ip) {
 
 /* ------------------------------- Gemini ---------------------------------- */
 
+/* Gemini 429 응답의 error.details 에서 quotaMetric·retryDelay 를 뽑아 한 줄로 요약한다.
+   본문이 1000자 안에서 잘려도 wrangler tail 에서 둘 다 보이게 하려는 것이다. */
+function geminiQuotaSummary(detail) {
+  try {
+    const e = JSON.parse(detail).error;
+    if (!e) return '';
+    const out = [];
+    const ds = Array.isArray(e.details) ? e.details : [];
+    for (let i = 0; i < ds.length; i++) {
+      const d = ds[i] || {};
+      const vs = Array.isArray(d.violations) ? d.violations : [];
+      for (let k = 0; k < vs.length; k++) {
+        const v = vs[k] || {};
+        if (v.quotaMetric) {
+          out.push('quotaMetric=' + v.quotaMetric +
+            (v.quotaValue != null ? ' quotaValue=' + v.quotaValue : ''));
+        }
+      }
+      if (d.retryDelay) out.push('retryDelay=' + d.retryDelay);
+    }
+    return out.length ? ' [' + out.join(' ') + ']' : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function geminiError(status, detail, retriedWithoutTools) {
+  const err = new Error('gemini ' + status + ' ' + detail.slice(0, 1000) +
+    geminiQuotaSummary(detail) + (retriedWithoutTools ? ' (tools 없이 재시도 후)' : ''));
+  err.status = 502;
+  err.code = 'gemini-' + status;
+  err.upstreamStatus = status;
+  return err;
+}
+
+function callGemini(url, apiKey, payload, timeoutMs) {
+  return fetchWithTimeout(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey
+    },
+    body: JSON.stringify(payload)
+  }, timeoutMs);
+}
+
 async function askGemini(env, question, contextText) {
   const model = modelName(env);
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
@@ -969,32 +1015,50 @@ async function askGemini(env, question, contextText) {
     '현장 정보(JSON):\n' + contextText +
     '\n\n방문자 질문: ' + question;
 
-  const payload = {
+  const basePayload = {
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
     contents: [{ role: 'user', parts: [{ text: userText }] }],
-    /* Gemini Developer API(v1beta generateContent)의 검색 그라운딩 표기.
-       Vertex AI 쪽 camelCase(googleSearch)와 다르니 바꾸지 않는다. */
-    tools: [{ google_search: {} }],
     generationConfig: { maxOutputTokens: 512 }
   };
 
-  const res = await fetchWithTimeout(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': env.GEMINI_API_KEY
-    },
-    body: JSON.stringify(payload)
-  }, GEMINI_TIMEOUT_MS);
+  const payload = Object.assign({}, basePayload, {
+    /* Gemini Developer API(v1beta generateContent)의 검색 그라운딩 표기.
+       Vertex AI 쪽 camelCase(googleSearch)와 다르니 바꾸지 않는다. */
+    tools: [{ google_search: {} }]
+  });
+
+  const startedAt = Date.now();
+  let res = await callGemini(url, env.GEMINI_API_KEY, payload, GEMINI_TIMEOUT_MS);
+  let retriedWithoutTools = false;
+
+  /* 429(쿼터 초과 — 검색 그라운딩 쿼터가 막힌 경우 등)·400(툴 미지원)이면
+     tools 를 뺀 요청으로 1회 재시도해 PTT 답변은 살아나게 한다. (2026-12-19) */
+  if (!res.ok && (res.status === 400 || res.status === 429)) {
+    let firstDetail = '';
+    try { firstDetail = await res.text(); } catch (e) { firstDetail = ''; }
+    console.log('gemini ' + res.status + ' tools 포함 호출 실패 — tools 없이 1회 재시도',
+      firstDetail.slice(0, 1000) + geminiQuotaSummary(firstDetail));
+    const firstErr = geminiError(res.status, firstDetail, false);
+    /* 프론트 타임아웃(6초) 안에 끝나도록 재시도 대기는 남은 시간만 쓴다(최소 1초). */
+    const remain = Math.max(1000, GEMINI_TIMEOUT_MS - (Date.now() - startedAt));
+    try {
+      res = await callGemini(url, env.GEMINI_API_KEY, basePayload, remain);
+    } catch (retryErr) {
+      console.log('gemini tools 없이 재시도 중 오류',
+        (retryErr && retryErr.message) || String(retryErr),
+        (Date.now() - startedAt) + 'ms');
+      throw firstErr;
+    }
+    retriedWithoutTools = true;
+    if (res.ok) {
+      console.log('gemini tools 없이 재시도 성공', (Date.now() - startedAt) + 'ms');
+    }
+  }
 
   if (!res.ok) {
     let detail = '';
     try { detail = await res.text(); } catch (e) { detail = ''; }
-    const err = new Error('gemini ' + res.status + ' ' + detail.slice(0, 200));
-    err.status = 502;
-    err.code = 'gemini-' + res.status;
-    err.upstreamStatus = res.status;
-    throw err;
+    throw geminiError(res.status, detail, retriedWithoutTools);
   }
 
   let data;

@@ -54,6 +54,7 @@ curl -s -o auto.mp3   -w "%{http_code} %{content_type} %{size_download}\n" "$B?t
 
 - **모델**: `wrangler.toml` 의 `GEMINI_MODEL` (기본 `gemini-3.5-flash-lite`, 무료 티어). `gemini-404`/`429` 가 나오면
   AI Studio 모델 목록에서 지금 동작하는 이름으로 바꿔 다시 `deploy` 하면 됩니다.
+- **429·400 폴백(2026-12-19)**: 첫 호출은 검색 그라운딩(`tools`)을 붙이고, Gemini 가 **429**(쿼터 초과)나 **400**(툴 미지원)을 돌려오면 **`tools` 를 뺀 요청으로 1회 재시도**합니다(프론트 6초 안에 끝나도록 남은 시간만 사용). 그래도 실패하면 이전처럼 `502 {"error":"gemini-429"|"gemini-400"}` 로 답합니다. `wrangler tail` 로그에는 첫 실패 본문(최대 1000자)과 `quotaMetric`·`retryDelay` 요약, 재시도 결과(`gemini tools 없이 재시도 성공 Nms`)가 찍힙니다.
 - **CORS**: `https://chorokong.com` 만 허용합니다. 다른 주소에서 시험하려면 `ALLOWED_ORIGIN` 에 쉼표로 추가.
 - **레이트 리밋**: IP당 분당 20회 (`worker.js` 의 `RATE_PER_MIN`). Gemini 무료 티어의 하루 요청 한도도 함께 보세요.
 - **모두의 AI 로 바꿀 때**: 이 Worker 를 그대로 두고 새 API 를 부르도록 `askGemini()` 만 고치거나,
