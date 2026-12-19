@@ -71,6 +71,18 @@ const SYSTEM_PROMPT = [
   '- 음성으로 읽히는 문장만 쓴다. 이모지, 마크다운, 목록 기호, 따옴표 장식을 쓰지 않는다.'
 ].join('\n');
 
+/* 검색 그라운딩(tools) 없이 호출할 때 systemInstruction 끝에 덧붙이는 지시. (2026-12-19)
+   429 폴백·쿨다운 중에는 검색 결과가 없으므로, 위 SYSTEM_PROMPT 의 "검색 결과에 근거해 답한다"
+   때문에 실시간 정보를 확인한 것처럼 지어내지 않도록 못박는다. 현장 컨텍스트 값은 그대로 쓴다. */
+const NO_GROUNDING_NOTE =
+  '지금은 실시간 웹 검색을 쓸 수 없다. 다른 지역 날씨·뉴스·시세처럼 검색이 필요한 실시간 정보는 지금 확인할 수 없다고 짧게 말하고, 확인한 것처럼 지어내거나 추측하지 마라. (단, 전달된 현장 센서·날씨 컨텍스트 값은 그대로 안내)';
+
+/* 그라운딩 호출이 429를 받으면 이 시각(ms)까지는 처음부터 tools 없이 바로 부른다.
+   매 요청마다 tools 포함 호출 → 429 → 재시도(약 0.3초 추가·호출 2배)를 반복하지 않게 한다.
+   Worker isolate 메모리 변수라 인스턴스마다 따로이고, 새 isolate가 뜨면 0으로 돌아간다(그때 한 번 다시 시도). */
+const GROUNDING_COOLDOWN_MS = 10 * 60 * 1000;
+let groundingBlockedUntil = 0;
+
 export default {
   async fetch(request, env) {
     const startedAt = Date.now();
@@ -986,9 +998,9 @@ function geminiQuotaSummary(detail) {
   }
 }
 
-function geminiError(status, detail, retriedWithoutTools) {
+function geminiError(status, detail, noToolsNote) {
   const err = new Error('gemini ' + status + ' ' + detail.slice(0, 1000) +
-    geminiQuotaSummary(detail) + (retriedWithoutTools ? ' (tools 없이 재시도 후)' : ''));
+    geminiQuotaSummary(detail) + (noToolsNote ? ' (' + noToolsNote + ')' : ''));
   err.status = 502;
   err.code = 'gemini-' + status;
   err.upstreamStatus = status;
@@ -1021,44 +1033,71 @@ async function askGemini(env, question, contextText) {
     generationConfig: { maxOutputTokens: 512 }
   };
 
-  const payload = Object.assign({}, basePayload, {
-    /* Gemini Developer API(v1beta generateContent)의 검색 그라운딩 표기.
-       Vertex AI 쪽 camelCase(googleSearch)와 다르니 바꾸지 않는다. */
-    tools: [{ google_search: {} }]
+  /* tools 없이 부르는 요청 — systemInstruction 끝에 추측 금지 지시를 붙인다. */
+  const noToolsPayload = Object.assign({}, basePayload, {
+    systemInstruction: {
+      parts: [{ text: SYSTEM_PROMPT + '\n\n' + NO_GROUNDING_NOTE }]
+    }
   });
 
   const startedAt = Date.now();
-  let res = await callGemini(url, env.GEMINI_API_KEY, payload, GEMINI_TIMEOUT_MS);
-  let retriedWithoutTools = false;
+  let res;
+  let retriedWithoutTools = false;   // tools 없이 부른 경우의 오류 메모 표시
+  let fallbackNote = '';
 
-  /* 429(쿼터 초과 — 검색 그라운딩 쿼터가 막힌 경우 등)·400(툴 미지원)이면
-     tools 를 뺀 요청으로 1회 재시도해 PTT 답변은 살아나게 한다. (2026-12-19) */
-  if (!res.ok && (res.status === 400 || res.status === 429)) {
-    let firstDetail = '';
-    try { firstDetail = await res.text(); } catch (e) { firstDetail = ''; }
-    console.log('gemini ' + res.status + ' tools 포함 호출 실패 — tools 없이 1회 재시도',
-      firstDetail.slice(0, 1000) + geminiQuotaSummary(firstDetail));
-    const firstErr = geminiError(res.status, firstDetail, false);
-    /* 프론트 타임아웃(6초) 안에 끝나도록 재시도 대기는 남은 시간만 쓴다(최소 1초). */
-    const remain = Math.max(1000, GEMINI_TIMEOUT_MS - (Date.now() - startedAt));
-    try {
-      res = await callGemini(url, env.GEMINI_API_KEY, basePayload, remain);
-    } catch (retryErr) {
-      console.log('gemini tools 없이 재시도 중 오류',
-        (retryErr && retryErr.message) || String(retryErr),
-        (Date.now() - startedAt) + 'ms');
-      throw firstErr;
-    }
+  if (Date.now() < groundingBlockedUntil) {
+    /* 429 쿨다운 중 — tools 포함 호출을 건너뛰고 처음부터 tools 없이 바로 부른다.
+       불필요한 429 재시도와 0.3초 지연이 없다(요청당 Gemini 호출 1회). */
+    console.log('gemini 그라운딩 쿨다운 중 — tools 없이 바로 호출',
+      Math.max(0, Math.round((groundingBlockedUntil - Date.now()) / 1000)) + 's 남음');
+    res = await callGemini(url, env.GEMINI_API_KEY, noToolsPayload, GEMINI_TIMEOUT_MS);
     retriedWithoutTools = true;
-    if (res.ok) {
-      console.log('gemini tools 없이 재시도 성공', (Date.now() - startedAt) + 'ms');
+    fallbackNote = 'tools 없이 호출, 그라운딩 쿨다운 중';
+  } else {
+    const payload = Object.assign({}, basePayload, {
+      /* Gemini Developer API(v1beta generateContent)의 검색 그라운딩 표기.
+         Vertex AI 쪽 camelCase(googleSearch)와 다르니 바꾸지 않는다. */
+      tools: [{ google_search: {} }]
+    });
+
+    res = await callGemini(url, env.GEMINI_API_KEY, payload, GEMINI_TIMEOUT_MS);
+
+    /* 429(쿼터 초과 — 검색 그라운딩 쿼터가 막힌 경우 등)·400(툴 미지원)이면
+       tools 를 뺀 요청으로 1회 재시도해 PTT 답변은 살아나게 한다. (2026-12-19) */
+    if (!res.ok && (res.status === 400 || res.status === 429)) {
+      let firstDetail = '';
+      try { firstDetail = await res.text(); } catch (e) { firstDetail = ''; }
+      console.log('gemini ' + res.status + ' tools 포함 호출 실패 — tools 없이 1회 재시도',
+        firstDetail.slice(0, 1000) + geminiQuotaSummary(firstDetail));
+      if (res.status === 429) {
+        /* 첫 429 뒤 10분간은 그라운딩 호출을 건너뛴다(다음 요청부터 바로 tools 없이). */
+        groundingBlockedUntil = Date.now() + GROUNDING_COOLDOWN_MS;
+        console.log('gemini 그라운딩 쿨다운 시작 — ' +
+          Math.round(GROUNDING_COOLDOWN_MS / 1000) + '초간 tools 없이 호출');
+      }
+      const firstErr = geminiError(res.status, firstDetail, '');
+      /* 프론트 타임아웃(6초) 안에 끝나도록 재시도 대기는 남은 시간만 쓴다(최소 1초). */
+      const remain = Math.max(1000, GEMINI_TIMEOUT_MS - (Date.now() - startedAt));
+      try {
+        res = await callGemini(url, env.GEMINI_API_KEY, noToolsPayload, remain);
+      } catch (retryErr) {
+        console.log('gemini tools 없이 재시도 중 오류',
+          (retryErr && retryErr.message) || String(retryErr),
+          (Date.now() - startedAt) + 'ms');
+        throw firstErr;
+      }
+      retriedWithoutTools = true;
+      fallbackNote = 'tools 없이 재시도 후';
+      if (res.ok) {
+        console.log('gemini tools 없이 재시도 성공', (Date.now() - startedAt) + 'ms');
+      }
     }
   }
 
   if (!res.ok) {
     let detail = '';
     try { detail = await res.text(); } catch (e) { detail = ''; }
-    throw geminiError(res.status, detail, retriedWithoutTools);
+    throw geminiError(res.status, detail, retriedWithoutTools ? fallbackNote : '');
   }
 
   let data;
