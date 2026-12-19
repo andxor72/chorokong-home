@@ -30,7 +30,7 @@
     --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
   }
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth;scroll-padding-top:124px}
+  html{scroll-behavior:smooth;scroll-padding-top:80px}
   body{
     margin:0;
     font-family:var(--sans);
@@ -45,46 +45,35 @@
   img{max-width:100%}
   .wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
 
-  /* header: 1단 흰색 바 + 2단 다크 스티키 서브 바 */
-  .site-header{position:sticky;top:0;z-index:20}
-  .header-top{
+  /* header: 1단 스티키 헤더 (브랜드 · 주요 메뉴 · 문의하기 · 서랍 버튼) */
+  .site-header{
+    position:sticky;top:0;z-index:20;
     background:rgba(255,255,255,.92);
     backdrop-filter:blur(12px);
     border-bottom:1px solid var(--line);
   }
-  .header-top-inner{display:flex;align-items:center;gap:20px;height:60px}
+  .header-top-inner{display:flex;align-items:center;gap:20px;height:64px}
   .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;letter-spacing:-0.01em;color:var(--ink);white-space:nowrap}
   .brand svg{flex:0 0 auto}
   .nav{display:flex;gap:26px;margin-left:auto;font-size:14px;font-weight:600;white-space:nowrap}
   .nav a{text-decoration:none;color:var(--body)}
   .nav a:hover{color:var(--green)}
+  .cta-pill{
+    flex:0 0 auto;display:inline-flex;align-items:center;height:36px;padding:0 18px;
+    background:var(--green);color:#fff;border-radius:999px;
+    font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;
+    transition:background .15s ease;
+  }
+  .cta-pill:hover{background:var(--green-deep)}
+  .cta-pill:focus-visible{outline:2px solid var(--green-deep);outline-offset:2px}
   .menu-btn{
-    flex:0 0 auto;width:44px;height:44px;margin-left:auto;
+    flex:0 0 auto;width:44px;height:44px;margin-left:0;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
     background:none;border:0;border-radius:10px;cursor:pointer;padding:0;
   }
-  .nav + .menu-btn{margin-left:0}
   .menu-btn span{display:block;width:20px;height:2px;border-radius:2px;background:var(--ink)}
   .menu-btn:hover{background:var(--green-soft)}
   .menu-btn:focus-visible,.drawer-close:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-  .header-sub{background:var(--green-deep);color:#e7f6ee}
-  .header-sub-inner{display:flex;align-items:center;gap:24px;height:52px;min-width:0}
-  .sub-label{flex:0 0 auto;font-size:13px;font-weight:800;letter-spacing:.14em}
-  .sub-nav{
-    display:flex;gap:26px;margin:0 auto;font-size:14px;font-weight:600;white-space:nowrap;
-    overflow-x:auto;scrollbar-width:none;min-width:0;
-  }
-  .sub-nav::-webkit-scrollbar{display:none}
-  .sub-nav a{text-decoration:none;color:#cfe8da;padding:6px 2px}
-  .sub-nav a:hover{color:#fff}
-  .sub-cta{display:flex;gap:8px;flex:0 0 auto;margin-left:auto}
-  .sub-nav + .sub-cta{margin-left:0}
-  .pill{
-    display:inline-flex;align-items:center;height:34px;padding:0 16px;
-    background:#fff;color:var(--green-deep);border-radius:999px;
-    font-size:13.5px;font-weight:700;text-decoration:none;white-space:nowrap;
-  }
-  .pill:hover{background:var(--green-soft)}
   .only-sm{display:none}
 
   /* 우측 히든 서랍 메뉴 */
@@ -347,16 +336,13 @@
   }
   @media (max-width:860px){
     .nav{display:none}
-    .nav + .menu-btn{margin-left:auto}
+    .cta-pill{margin-left:auto}
   }
   @media (max-width:640px){
-    html{scroll-padding-top:116px}
+    html{scroll-padding-top:68px}
     .header-top-inner{height:56px;gap:12px}
-    .header-sub-inner{height:48px;gap:14px}
-    .sub-label{font-size:12px}
-    .sub-nav{gap:18px;font-size:13.5px}
-    .pill{height:32px;padding:0 13px;font-size:13px}
-    .pill-wide{display:none}
+    .brand{font-size:15px;gap:8px}
+    .cta-pill{height:34px;padding:0 14px;font-size:13.5px}
     .only-lg{display:none}
     .only-sm{display:inline}
     .facts{gap:12px 28px;margin-top:32px}
@@ -373,41 +359,25 @@
 <body>
 
 <header class="site-header">
-  <div class="header-top">
-    <div class="wrap header-top-inner">
-      <a class="brand" href="/">
-        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-          <rect width="32" height="32" rx="9" fill="#12795a"/>
-          <path d="M21.8 9.4c-3.1-.6-6.3.5-8.3 2.8-1.5 1.7-2.9 3.2-2.9 5.6 0 3.3 2.7 6 6 6 3.5 0 6.4-2.9 6.4-6.4 0-1.6-.5-3.1-1.2-4.4.6-1.2.4-2.5 0-3.6Z" fill="#a9efcb"/>
-          <circle cx="17.9" cy="17.2" r="1.5" fill="#0e3b2c"/>
-        </svg>
-        <span>아이프로텍(IPROTEK)</span>
-      </a>
-      <nav class="nav" aria-label="주요 메뉴">
-        <a href="#capabilities">기술 분야</a>
-        <a href="#fields">적용 분야</a>
-        <a href="#work">실적</a>
-        <a href="#process">진행 방식</a>
-        <a href="#contact">문의</a>
-      </nav>
-      <button type="button" class="menu-btn" id="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="site-drawer">
-        <span></span><span></span><span></span>
-      </button>
-    </div>
-  </div>
-  <div class="header-sub">
-    <div class="wrap header-sub-inner">
-      <span class="sub-label">IPROTEK</span>
-      <nav class="sub-nav" aria-label="섹션 이동">
-        <a href="#capabilities">핵심역량</a>
-        <a href="#fields">사업분야</a>
-        <a href="#work">실적</a>
-        <a href="#process">프로세스</a>
-      </nav>
-      <div class="sub-cta">
-        <a class="pill" href="#contact">문의하기</a>
-      </div>
-    </div>
+  <div class="wrap header-top-inner">
+    <a class="brand" href="/">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#12795a"/>
+        <path d="M21.8 9.4c-3.1-.6-6.3.5-8.3 2.8-1.5 1.7-2.9 3.2-2.9 5.6 0 3.3 2.7 6 6 6 3.5 0 6.4-2.9 6.4-6.4 0-1.6-.5-3.1-1.2-4.4.6-1.2.4-2.5 0-3.6Z" fill="#a9efcb"/>
+        <circle cx="17.9" cy="17.2" r="1.5" fill="#0e3b2c"/>
+      </svg>
+      <span>아이프로텍(IPROTEK)</span>
+    </a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="#capabilities">기술 분야</a>
+      <a href="#fields">적용 분야</a>
+      <a href="#work">실적</a>
+      <a href="#process">진행 방식</a>
+    </nav>
+    <a class="cta-pill" href="#contact"><span class="only-lg">문의하기</span><span class="only-sm">문의</span></a>
+    <button type="button" class="menu-btn" id="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="site-drawer">
+      <span></span><span></span><span></span>
+    </button>
   </div>
 </header>
 
