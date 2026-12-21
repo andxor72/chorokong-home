@@ -54,7 +54,10 @@
   }
   .header-top-inner{display:flex;align-items:center;gap:20px;height:64px}
   .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;letter-spacing:-0.01em;color:var(--ink);white-space:nowrap}
-  .brand svg{flex:0 0 auto}
+  .brand svg{flex:0 0 auto;display:block}
+  .brand-word{font-size:19px;font-weight:800;letter-spacing:-0.035em;line-height:1;color:var(--ink)}
+  .brand-word em{font-style:normal;color:var(--green)}
+  .brand:hover .brand-word em{color:var(--green-deep)}
   .nav{display:flex;gap:26px;margin-left:auto;font-size:14px;font-weight:600;white-space:nowrap}
   .nav a{text-decoration:none;color:var(--body)}
   .nav a:hover{color:var(--green)}
@@ -276,6 +279,70 @@
     .work-photos[data-n="1"]{max-width:420px}
   }
 
+  /* tools & skills */
+  .tools{background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .tools .section-head{max-width:760px}
+  .tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+  .tool-card{
+    background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:30px 28px 28px;display:flex;flex-direction:column;transition:.2s ease;
+  }
+  .tool-card:hover{border-color:#bfe0cd;box-shadow:0 18px 42px -26px rgba(16,74,55,.5);transform:translateY(-2px)}
+  .tool-top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .tool-ico{
+    width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+    background:var(--green-soft);color:var(--green);flex:0 0 auto;
+  }
+  .tool-label{margin:0;font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--green)}
+  .tool-card h3{font-size:20px;font-weight:800;margin-bottom:4px}
+  .tool-sub{margin:0 0 14px;font-size:13px;font-weight:600;color:var(--muted)}
+  .tool-desc{margin:0 0 18px;font-size:14.5px;color:var(--body)}
+  .tool-card .tags{margin-bottom:22px}
+  .tool-actions{margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  .tool-link{
+    display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:999px;
+    background:var(--green);color:#fff;font-weight:700;font-size:14px;text-decoration:none;
+    transition:background .15s ease;
+  }
+  .tool-link:hover{background:var(--green-deep)}
+  .tool-link:focus-visible{outline:2px solid var(--green-deep);outline-offset:2px}
+  .tool-url{font-size:12.5px;color:var(--muted);letter-spacing:.01em}
+  .tools-more{
+    display:flex;align-items:flex-start;gap:12px;margin:22px 0 0;padding:18px 20px;
+    background:var(--paper);border:1px dashed #bfe0cd;border-radius:14px;
+    font-size:14px;color:var(--body);
+  }
+  .tools-more svg{flex:0 0 auto;margin-top:2px;color:var(--green)}
+  .tools-more b{color:var(--ink);font-weight:700}
+  /* tool previews */
+  .tool-card{position:relative;overflow:hidden}
+  .tool-card::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--green),#35b586)}
+  .tool-card--saju::before{background:linear-gradient(90deg,var(--green-deep),#c9a24b)}
+  .tool-card:hover{transform:translateY(-4px)}
+  .tool-card .tool-link svg{transition:transform .2s ease}
+  .tool-card:hover .tool-link svg{transform:translate(2px,-2px)}
+  .tool-badge{margin-left:auto;padding:4px 10px;border-radius:999px;background:#fdf0ec;color:#b8342a;font-size:11px;font-weight:800;letter-spacing:.04em}
+  .tool-card--saju .tool-badge{background:#f7efdb;color:#8a6d1f}
+  .tool-preview{margin:2px 0 20px;padding:16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,#f4faf6,#eef6f1);display:flex;align-items:center;gap:16px;min-height:104px}
+  .tool-card--saju .tool-preview{background:linear-gradient(135deg,#f7f4ea,#eef6f1)}
+  .pv-card{background:#fffdf6;border:1px solid #e7ddc8;border-radius:10px;padding:10px 14px;box-shadow:0 8px 18px -12px rgba(16,74,55,.45);display:flex;align-items:center;gap:12px}
+  .pv-name{font-size:19px;font-weight:800;letter-spacing:.06em;color:var(--ink);line-height:1.15}
+  .pv-hanja{font-size:12px;color:var(--muted);letter-spacing:.18em}
+  .pv-seal{width:38px;height:38px;border-radius:7px;background:#b8342a;color:#f7f1e3;display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1.1;text-align:center;transform:rotate(-3deg);box-shadow:inset 0 0 0 2px rgba(247,241,227,.55)}
+  .pv-lines{display:grid;gap:7px;flex:1;min-width:0}
+  .pv-lines i{display:block;height:7px;border-radius:99px;background:#cfe6d8}
+  .pv-lines i:nth-child(2){width:72%}.pv-lines i:nth-child(3){width:52%;background:#f0c9c2}
+  .pv-pillars{display:flex;gap:8px}
+  .pv-pillar{background:#fffdf6;border:1px solid #e7ddc8;border-radius:9px;padding:8px 9px;text-align:center;box-shadow:0 8px 18px -14px rgba(16,74,55,.5)}
+  .pv-pillar b{display:block;font-size:16px;line-height:1.25;color:var(--ink)}
+  .pv-pillar span{font-size:10px;font-weight:700;color:var(--muted)}
+  .pv-chart{flex:0 0 auto}
+  .tools-more{align-items:center;background:linear-gradient(135deg,#0d3b2e,#0b5a43);border:0;color:#d8efe2;padding:22px 24px}
+  .tools-more b{color:#fff}
+  .tools-more .iot-graphic{flex:0 0 auto}
+  @media (max-width:760px){.tool-grid{grid-template-columns:1fr}.tool-preview{padding:14px}.pv-pillars{gap:6px}}
+  @media (prefers-reduced-motion:reduce){.tool-card,.tool-card .tool-link svg{transition:none}.tool-card:hover{transform:none}}
+
   /* process */
   .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:22px}
   .step{border-top:2px solid var(--green);padding-top:18px}
@@ -317,7 +384,7 @@
   .site-footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:center}
   .site-footer a{text-decoration:none;color:var(--muted)}
   .site-footer a:hover{color:var(--green)}
-  .footer-brand{display:flex;align-items:center;gap:9px;font-weight:800;color:var(--ink)}
+  .footer-brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--ink)}
   .footer-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;justify-content:flex-end;text-align:right}
   .footer-meta .sep{color:#c3d6cd}
   @media (max-width:640px){.footer-meta{justify-content:flex-start;text-align:left}}
@@ -342,6 +409,7 @@
     html{scroll-padding-top:68px}
     .header-top-inner{height:56px;gap:12px}
     .brand{font-size:15px;gap:8px}
+    .brand-word{font-size:16.5px}
     .cta-pill{height:34px;padding:0 14px;font-size:13.5px}
     .only-lg{display:none}
     .only-sm{display:inline}
@@ -354,6 +422,7 @@
     .wrap.header-top-inner{padding-left:16px;padding-right:16px;gap:8px}
     .brand{font-size:14px;gap:6px}
     .brand svg{width:26px;height:26px}
+    .brand-word{font-size:15.5px}
     .menu-btn{width:40px}
   }
   @media (prefers-reduced-motion:reduce){
@@ -367,17 +436,28 @@
 <header class="site-header">
   <div class="wrap header-top-inner">
     <a class="brand" href="/">
-      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="9" fill="#12795a"/>
-        <path d="M21.8 9.4c-3.1-.6-6.3.5-8.3 2.8-1.5 1.7-2.9 3.2-2.9 5.6 0 3.3 2.7 6 6 6 3.5 0 6.4-2.9 6.4-6.4 0-1.6-.5-3.1-1.2-4.4.6-1.2.4-2.5 0-3.6Z" fill="#a9efcb"/>
-        <circle cx="17.9" cy="17.2" r="1.5" fill="#0e3b2c"/>
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="ck-mark-bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#17966c"/>
+            <stop offset="1" stop-color="#0b5a43"/>
+          </linearGradient>
+        </defs>
+        <rect width="32" height="32" rx="9" fill="url(#ck-mark-bg)"/>
+        <path d="M16 25.5V16.4" fill="none" stroke="#d9ffe9" stroke-width="2.1" stroke-linecap="round"/>
+        <path d="M16 16.9C16.2 11.9 19.5 8.9 24.3 8.4 24.1 13.4 21 16.5 16 16.9Z" fill="#e9fff3"/>
+        <path d="M16 19.5C13 19.4 10.3 17.4 9.3 14 12.9 13.9 15.6 15.9 16 19.5Z" fill="#a4edc6"/>
+        <path d="M16 25.5H10.4M16 25.5H21.6" fill="none" stroke="#8fe9bd" stroke-width="1.5" stroke-linecap="round" opacity=".9"/>
+        <circle cx="9" cy="25.5" r="1.6" fill="#c9f8de"/>
+        <circle cx="23" cy="25.5" r="1.6" fill="#c9f8de"/>
       </svg>
-      <span>아이프로텍(IPROTEK)</span>
+      <span class="brand-word">choro<em>kong</em></span>
     </a>
     <nav class="nav" aria-label="주요 메뉴">
       <a href="#capabilities">기술 분야</a>
       <a href="#fields">적용 분야</a>
       <a href="#work">실적</a>
+      <a href="#tools">도구</a>
       <a href="#process">진행 방식</a>
     </nav>
     <a class="cta-pill" href="#contact"><span class="only-lg">문의하기</span><span class="only-sm">문의</span></a>
@@ -398,6 +478,7 @@
     <a href="#capabilities">기술 분야</a>
     <a href="#fields">적용 분야</a>
     <a href="#work">실적</a>
+    <a href="#tools">만든 도구</a>
     <a href="#process">진행 방식</a>
     <a href="#contact">문의</a>
   </nav>
@@ -743,6 +824,74 @@
     </div>
   </section>
 
+  <section id="tools" class="tools" aria-labelledby="tools-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Tools &amp; Skills</p>
+        <h2 id="tools-title">하드웨어·펌웨어를 넘어, 직접 만드는 소프트웨어 도구</h2>
+        <p>초록콩은 회로와 펌웨어만 다루지 않습니다. AI 스킬과 웹 도구는 직접 만들어 공개하고 있고, IoT 서버 연동과 원격 대시보드 UI도 함께 다루고 있습니다. 그중 먼저 공개한 두 가지 도구를 무료로 써 볼 수 있습니다.</p>
+      </div>
+      <div class="tool-grid">
+
+        <article class="tool-card tool-card--kname">
+          <div class="tool-top">
+            <span class="tool-ico" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 4h14v16H5z"/>
+                <path d="M9 8h6M9 12h6M9 16h3"/>
+              </svg>
+            </span>
+            <p class="tool-label">WEB TOOL · 한국 이름</p><span class="tool-badge">무료 데모</span>
+          </div>
+          <div class="tool-preview" aria-hidden="true"><div class="pv-card"><div><div class="pv-name">이서빈</div><div class="pv-hanja">李瑞彬</div></div><div class="pv-seal">서<br>빈</div></div><div class="pv-lines"><i></i><i></i><i></i></div></div>
+          <h3>K-Name Studio</h3>
+          <p class="tool-sub">한국 이름 추천 스킬의 무료 웹 데모</p>
+          <p class="tool-desc">사주 오행, 음령오행, 인명용 한자, 수리를 네 가지 뼈대로 삼아 한국 이름을 추천합니다. 한국인은 돌림자를 넣어 이름을 찾고, 외국인은 성씨까지 함께 추천받을 수 있습니다. 마음에 드는 이름은 한글 낙관 도장을 찍어 저장할 수 있습니다.</p>
+          <ul class="tags">
+            <li>한국인 · 외국인 모드</li><li>돌림자(항렬자)</li><li>사주 오행 · 음령오행</li><li>인명용 한자 · 수리</li><li>낙관 도장 꾸미기</li><li>한국어 · English</li>
+          </ul>
+          <div class="tool-actions">
+            <a class="tool-link" href="https://kname.chorokong.com/" target="_blank" rel="noopener noreferrer">무료로 써 보기
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+            </a>
+            <span class="tool-url">kname.chorokong.com</span>
+          </div>
+        </article>
+
+        <article class="tool-card tool-card--saju">
+          <div class="tool-top">
+            <span class="tool-ico" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="8"/>
+                <path d="M12 4v16M4 12h16"/>
+                <circle cx="12" cy="12" r="2.5"/>
+              </svg>
+            </span>
+            <p class="tool-label">WEB TOOL · 사주 · 궁합</p><span class="tool-badge">브라우저 계산</span>
+          </div>
+          <div class="tool-preview" aria-hidden="true"><div class="pv-pillars"><div class="pv-pillar"><span>년주</span><b>丁<br>未</b></div><div class="pv-pillar"><span>월주</span><b>甲<br>辰</b></div><div class="pv-pillar"><span>일주</span><b>壬<br>午</b></div><div class="pv-pillar"><span>시주</span><b>庚<br>子</b></div></div><svg class="pv-chart" width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="#d8e8dd" stroke-width="9"/><path d="M36 6a30 30 0 0 1 26 15" fill="none" stroke="#17966c" stroke-width="9"/><path d="M62 21a30 30 0 0 1-8 34" fill="none" stroke="#c9a24b" stroke-width="9"/><path d="M54 55a30 30 0 0 1-36 5" fill="none" stroke="#b8342a" stroke-width="9" opacity=".75"/><circle cx="36" cy="36" r="4" fill="#0b5a43"/></svg></div>
+          <h3>Saju Studio</h3>
+          <p class="tool-sub">사주풀이 · 이름 진단 · 운세 · 궁합 웹 데모</p>
+          <p class="tool-desc">같은 뼈대 엔진을 바탕으로 사주풀이, 내 이름 진단, 2027 운세, 궁합을 브라우저 안에서 계산합니다. 결과 맨 위에 전문 용어 없이 읽는 쉬운 요약과 용어 설명을 두었고, 입력한 생년월일과 이름은 서버로 보내지 않습니다.</p>
+          <ul class="tags">
+            <li>사주풀이</li><li>내 이름 진단</li><li>2027 운세</li><li>궁합</li><li>쉬운 요약 · 용어 설명</li><li>한국어 · English</li>
+          </ul>
+          <div class="tool-actions">
+            <a class="tool-link" href="https://saju.chorokong.com/" target="_blank" rel="noopener noreferrer">무료로 써 보기
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+            </a>
+            <span class="tool-url">saju.chorokong.com</span>
+          </div>
+        </article>
+
+      </div>
+      <p class="tools-more">
+        <svg class="iot-graphic" width="118" height="64" viewBox="0 0 118 64" fill="none" aria-hidden="true"><rect x="34" y="8" width="50" height="34" rx="7" fill="#ffffff" opacity=".12"/><path d="M42 34l9-9 8 6 12-13" stroke="#8fe9bd" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="34" r="3" fill="#8fe9bd"/><circle cx="71" cy="18" r="3" fill="#f7f1e3"/><path d="M59 42v8M24 56h70" stroke="#8fe9bd" stroke-width="1.8" stroke-linecap="round" opacity=".7"/><circle cx="24" cy="56" r="4" fill="#35b586"/><circle cx="59" cy="56" r="4" fill="#f7f1e3"/><circle cx="94" cy="56" r="4" fill="#35b586"/><path d="M24 52V30h10M94 52V30H84" stroke="#8fe9bd" stroke-width="1.6" opacity=".55"/></svg>
+        <span><b>IoT 서버 연동과 원격 대시보드 UI</b>도 다룹니다. IoT 서버와 MQTT 프로토콜로 인터페이스하는 장비 펌웨어를 만들고 있으며, 데이터를 받아 보여 주는 원격 모니터링 대시보드 UI도 만들 수 있습니다. 관련 사례는 차례로 이곳에 소개합니다.</span>
+      </p>
+    </div>
+  </section>
+
   <section id="process" aria-labelledby="process-title">
     <div class="wrap">
       <div class="section-head">
@@ -836,8 +985,19 @@
   <div class="wrap">
     <span class="footer-brand">
       <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="9" fill="#12795a"/>
-        <path d="M21.8 9.4c-3.1-.6-6.3.5-8.3 2.8-1.5 1.7-2.9 3.2-2.9 5.6 0 3.3 2.7 6 6 6 3.5 0 6.4-2.9 6.4-6.4 0-1.6-.5-3.1-1.2-4.4.6-1.2.4-2.5 0-3.6Z" fill="#a9efcb"/>
+        <defs>
+          <linearGradient id="ck-mark-bg-f" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#17966c"/>
+            <stop offset="1" stop-color="#0b5a43"/>
+          </linearGradient>
+        </defs>
+        <rect width="32" height="32" rx="9" fill="url(#ck-mark-bg-f)"/>
+        <path d="M16 25.5V16.4" fill="none" stroke="#d9ffe9" stroke-width="2.1" stroke-linecap="round"/>
+        <path d="M16 16.9C16.2 11.9 19.5 8.9 24.3 8.4 24.1 13.4 21 16.5 16 16.9Z" fill="#e9fff3"/>
+        <path d="M16 19.5C13 19.4 10.3 17.4 9.3 14 12.9 13.9 15.6 15.9 16 19.5Z" fill="#a4edc6"/>
+        <path d="M16 25.5H10.4M16 25.5H21.6" fill="none" stroke="#8fe9bd" stroke-width="1.5" stroke-linecap="round" opacity=".9"/>
+        <circle cx="9" cy="25.5" r="1.6" fill="#c9f8de"/>
+        <circle cx="23" cy="25.5" r="1.6" fill="#c9f8de"/>
       </svg>
       CHOROKONG
     </span>
