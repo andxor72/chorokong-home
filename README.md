@@ -43,12 +43,12 @@ git push
 
 하드웨어·펌웨어 외에 직접 만든 AI 스킬과 웹 도구를 소개하는 섹션입니다. 무료 데모 두 개로 연결됩니다.
 
-| 도구 | 지금 링크 | 서브도메인 연결 후 |
+| 도구 | 주소 | Cloudflare Pages 원본 |
 | --- | --- | --- |
-| K-Name Studio — 한국 이름 만들기 | `https://knamestudio.pages.dev/` | `https://kname.chorokong.com/` |
-| Saju Studio — 사주풀이 · 이름 진단 · 운세 · 궁합 | `https://sajustudio.pages.dev/` | `https://saju.chorokong.com/` |
+| K-Name Studio — 한국 이름 만들기 | `https://kname.chorokong.com/` (`kname.chorokong.com`) | `knamestudio.pages.dev` |
+| Saju Studio — 사주풀이 · 이름 진단 · 운세 · 궁합 | `https://saju.chorokong.com/` (`saju.chorokong.com`) | `sajustudio.pages.dev` |
 
-`kname.chorokong.com`·`saju.chorokong.com` CNAME 등록이 끝나면 `index.html`의 `#tools` 섹션 안 주석 위치에서 두 링크와 표시 주소만 바꾸면 됩니다. 하단 안내 상자에는 아직 사례가 공개되지 않은 역량으로 IoT 서버·원격 대시보드 UI를 적어 두었습니다. 기존 실적은 장비 펌웨어에서 IoT 서버와 MQTT 프로토콜로 인터페이스한 경험이며, 서버 자체를 자체 개발했다고 쓰지 않습니다.
+두 도구는 각각 `kname.chorokong.com`·`saju.chorokong.com` 서브도메인으로 연결되어 있고, 가비아 DNS의 CNAME(`kname` → `knamestudio.pages.dev`, `saju` → `sajustudio.pages.dev`)과 Cloudflare Pages Custom domains·HTTPS로 운영합니다. 하단 안내 상자에는 아직 사례가 공개되지 않은 역량으로 IoT 서버·원격 대시보드 UI를 적어 두었습니다. 기존 실적은 장비 펌웨어에서 IoT 서버와 MQTT 프로토콜로 인터페이스한 경험이며, 서버 자체를 자체 개발했다고 쓰지 않습니다.
 
 ## 히어로 인트로 영상
 
