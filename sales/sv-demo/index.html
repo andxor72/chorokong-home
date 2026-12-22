@@ -374,6 +374,9 @@
   .btn:focus-visible{outline:2px solid var(--green-deep);outline-offset:2px}
   @media (max-width:400px){.input-row .btn{width:100%}}
   .hint{margin:10px 0 0;font-size:11px;color:var(--muted);line-height:1.55}
+  .wifi-steps{margin:0;padding:0 0 0 18px;font-size:12.5px;color:var(--body);line-height:1.65}
+  .wifi-steps li{margin:4px 0}
+  .wifi-steps b{color:var(--ink)}
 
   .ghostbtn{
     font:inherit;font-size:11.5px;font-weight:700;color:var(--green);background:#fff;
@@ -435,6 +438,7 @@
       <span class="fact">독립 태양광 · 무일조 10일</span>
       <span class="fact">24GHz 레이더 2기</span>
       <span class="fact">3W 음성 방송</span>
+      <span class="fact">Wi-Fi 기본 · 유선(W5500) 선택</span>
     </div>
   </div>
 </header>
@@ -612,7 +616,7 @@
           <h2>🎙️ PTT 음성 질의응답</h2>
           <span class="card-tag">양방향</span>
         </div>
-        <p class="card-desc">장비 앞에서 <b>PTT 버튼</b>을 누르고 말하면 AI 비서가 한국어 음성으로 바로 답합니다. 실제 장비에서는 LTE로 서버에 질의하는 기능입니다.</p>
+        <p class="card-desc">장비 앞에서 <b>PTT 버튼</b>을 누르고 말하면 AI 비서가 한국어 음성으로 바로 답합니다. 실제 장비에서는 Wi-Fi(기본, 휴대폰 핫스팟 포함) 또는 유선랜(W5500) 네트워크로 서버에 질의하는 기능입니다.</p>
 
         <button type="button" class="ptt-btn" id="pttBtn">
           <span class="ptt-ico" aria-hidden="true">🎙️</span>
@@ -640,7 +644,26 @@
     </div>
   </section>
 
-  <!-- ============ 6. 로그 ============ -->
+  <!-- ============ 6. 통신 · Wi-Fi 설정 ============ -->
+  <section>
+    <div class="wrap">
+      <div class="card">
+        <div class="card-head">
+          <h2>📶 통신 · Wi-Fi 설정</h2>
+          <span class="card-tag">현장 설치</span>
+        </div>
+        <p class="card-desc">장비는 <b>Wi-Fi를 기본</b>으로 연결합니다. 현장 공유기나 휴대폰 핫스팟에 연결할 수 있고, 유선이 있는 현장은 설정에서 <b>유선랜(W5500)</b>을 선택합니다. LTE는 추후 확장 옵션입니다.</p>
+        <ol class="wifi-steps">
+          <li>장비가 띄우는 <b>설정용 AP(SoftAP)</b>에 스마트폰을 연결합니다.</li>
+          <li>스마트폰 브라우저로 장비의 설정 페이지를 열어 <b>Wi-Fi SSID·비밀번호</b>를 입력합니다. 휴대폰 핫스팟도 같은 방법으로 연결합니다.</li>
+          <li>설정에서 <b>Wi-Fi(기본)</b> 또는 <b>유선랜(W5500)</b>을 선택합니다. 관리자 인증·설정은 <b>BLE 관리자 앱</b>에서도 병행합니다.</li>
+        </ol>
+        <p class="hint">이 가상 시연은 실제 장비의 설정 화면이 아니라 동작만 재현합니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7. 로그 ============ -->
   <section>
     <div class="wrap">
       <div class="card">
@@ -1362,7 +1385,7 @@
 
     /* 6) 서버 연동(비상) */
     if (sc.net){
-      at(1600, function(){ log('net', 'LTE · 관제 서버로 비상 이벤트 전송 (MQTT QoS1)'); });
+      at(1600, function(){ log('net', '네트워크 · 관제 서버로 비상 이벤트 전송 (MQTT QoS1)'); });
       at(3000, function(){ log('net', '관제 UI · 담당자 앱 푸시 발송 확인'); });
     }
 
@@ -1746,7 +1769,7 @@
     pttTalkEl.hidden = false;
     setPttStatus('질문을 서버로 보내고 답변을 준비하는 중…', 'live');
     log('msg', '사용자 질문: “' + q + '”');
-    log('net', AI_ENDPOINT ? '[PTT] LTE · 음성 인식 → AI 프록시 질의' : '[PTT] LTE · 음성 인식 → AI 서버 질의 (0.24s)');
+    log('net', AI_ENDPOINT ? '[PTT] 네트워크 · 음성 인식 → AI 프록시 질의' : '[PTT] 네트워크 · 음성 인식 → AI 서버 질의 (0.24s)');
     squawk();
 
     /* 응답 도착 시 답변을 표시하고 송출합니다. 시연이 끊기지 않도록 폴백도 같은 길로 들어옵니다. */
@@ -1757,7 +1780,7 @@
       pttAEl.innerHTML = '<b>안내기</b><br>' + ans.replace(/</g, '&lt;');
       pttAEl.hidden = false;
       log('net', '[PTT 음성 질의응답] 질문: ' + q + ' -> 답변: ' + ans +
-        (src === 'ai' ? ' (Gemini 프록시 ' + (ms / 1000).toFixed(2) + 's)' : ' (LTE 서버 전송 0.24s)'));
+        (src === 'ai' ? ' (Gemini 프록시 ' + (ms / 1000).toFixed(2) + 's)' : ' (네트워크 서버 전송 0.24s)'));
       setState('speak', '음성 질의응답 · 답변 송출 중', 'PTT 세션 · 3W 스피커');
       setAudio(true);
       waveBurst(est);
@@ -1927,6 +1950,7 @@
   setState('idle', TEXT.idle[0], TEXT.idle[1]);
   log('sys', '부팅 완료 · ESP32-S3 · 시뮬레이터 v1.0');
   setTimeout(function(){ log('sys', '태양광 충전 중 18.4 V · 배터리 92% (LiFePO4 12.8 V)'); }, 350);
+  setTimeout(function(){ log('net', '통신 · Wi-Fi 연결 (기본) · 유선랜(W5500) 선택 가능'); }, 520);
   setTimeout(function(){ log('sys', '레이더 A 상시 감시 · 레이더 B 저전력 대기 (24 GHz · 10 Hz)'); }, 700);
   setTimeout(function(){
     log('done', '대기 모드 · 보행자 감지 시 자동 방송 (쿨다운 60초)');
