@@ -279,6 +279,27 @@
     .work-photos[data-n="1"]{max-width:420px}
   }
 
+  /* work case blocks + deliverables (P0-2) */
+  .work-case{display:grid;gap:12px;margin:0 0 18px}
+  .work-case .case-row{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;align-items:start}
+  .work-case dt{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--green);padding-top:3px;white-space:nowrap}
+  .work-case dt span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#9ab3a7;text-transform:uppercase}
+  .work-case dd{margin:0;font-size:14.5px;color:var(--body)}
+  @media (max-width:480px){.work-case .case-row{grid-template-columns:1fr;gap:2px}.work-case dt span{display:inline;margin-left:6px}}
+
+  .deliverables{background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .deliver-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .deliver-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:28px 26px}
+  .deliver-card .ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--green-soft);color:var(--green);margin-bottom:16px}
+  .deliver-card h3{font-size:17px;font-weight:800;margin-bottom:10px}
+  .deliver-card p{margin:0;font-size:14.5px;color:var(--body)}
+  .deliver-list{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+  .deliver-list li{font-size:14.5px;color:var(--body);padding-left:18px;position:relative}
+  .deliver-list li::before{content:"";position:absolute;left:0;top:10px;width:7px;height:7px;border-radius:2px;background:var(--green)}
+  .deliver-list b{color:var(--ink);font-weight:700}
+  .deliver-note{margin:22px 0 0;font-size:13.5px;color:var(--muted)}
+  @media (max-width:900px){.deliver-grid{grid-template-columns:1fr}}
+
   /* tools & skills */
   .tools{background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   .tools .section-head{max-width:760px}
@@ -478,6 +499,7 @@
     <a href="#capabilities">기술 분야</a>
     <a href="#fields">적용 분야</a>
     <a href="#work">실적</a>
+    <a href="#deliverables">함께 일하면 받는 것</a>
     <a href="#tools">만든 도구</a>
     <a href="#process">진행 방식</a>
     <a href="#contact">문의</a>
@@ -723,7 +745,11 @@
           <div class="work-copy">
             <p class="work-meta">정부과제 · 2026. 11 · 논산</p>
             <h3>독립형 태양광 멀티충전기 (정부과제)</h3>
-            <p class="work-desc">태양광 24V 500Ah 배터리 4기와 MPPT 충전 컨트롤러, 순수정현파 인버터로 농장 전원을 세우고, 전동 농기계를 12V DC · 24V DC · 220V AC로 충전하는 전동농기계 멀티충전시스템을 스탠드형으로 설치했습니다. 함체 내부 제어반(누전차단기 50A×3 · 제어 PCB)과 RFID 인증, 5m 충전 건까지 한 세트로 구성하고 계측으로 동작을 확인했습니다.</p>
+            <dl class="work-case">
+              <div class="case-row"><dt>문제<span>Challenge</span></dt><dd>전원이 없는 농장에서 전동 농기계를 충전할 수 있는 독립 전원이 필요했습니다.</dd></div>
+              <div class="case-row"><dt>다룬 범위<span>Scope</span></dt><dd>태양광 24V 500Ah 배터리 4기와 MPPT 충전 컨트롤러, 순수정현파 인버터로 농장 전원을 세우고, 함체 내부 제어반(누전차단기 50A×3 · 제어 PCB)과 RFID 인증, 5m 충전 건까지 한 세트로 구성해 스탠드형으로 설치했습니다.</dd></div>
+              <div class="case-row"><dt>결과<span>Result</span></dt><dd>전동 농기계를 12V DC · 24V DC · 220V AC로 충전하는 전동농기계 멀티충전시스템을 설치하고 계측으로 동작을 확인했습니다.</dd></div>
+            </dl>
             <ul class="tags">
               <li>정부과제</li><li>24V 500Ah</li><li>MPPT · 인버터</li><li>12V / 24V DC</li><li>220V AC</li><li>RFID 인증</li><li>5m 충전 건</li><li>SUS304 함체</li>
             </ul>
@@ -744,7 +770,11 @@
           <div class="work-copy">
             <p class="work-meta">설비 모니터링 · 2026. 11</p>
             <h3>집합건물 수위 조절 및 소방 알람 모니터링 시스템</h3>
-            <p class="work-desc">집합건물의 수위 조절과 소방 알람을 함께 감시하는 모니터링 시스템입니다. 펌프 수동·자동 절환, 펌프 전원, A/B 펌프 선택과 펌프 운전·이상 표시, <code>SUMMER ALM</code> 알람 램프와 부저·정지 버튼을 갖춘 제어함을 개발했습니다.</p>
+            <dl class="work-case">
+              <div class="case-row"><dt>문제<span>Challenge</span></dt><dd>집합건물에서 수위 조절과 소방 알람을 한곳에서 감시하고 펌프를 제어할 수 있어야 했습니다.</dd></div>
+              <div class="case-row"><dt>다룬 범위<span>Scope</span></dt><dd>펌프 수동·자동 절환, 펌프 전원, A/B 펌프 선택과 펌프 운전·이상 표시, <code>SUMMER ALM</code> 알람 램프와 부저·정지 버튼을 갖춘 제어함을 개발했습니다.</dd></div>
+              <div class="case-row"><dt>결과<span>Result</span></dt><dd>수위 조절과 소방 알람을 함께 감시하는 모니터링 시스템을 완성했습니다.</dd></div>
+            </dl>
             <ul class="tags">
               <li>수위 조절</li><li>소방 알람</li><li>펌프 제어</li><li>모니터링</li><li>제어함</li>
             </ul>
@@ -761,7 +791,11 @@
           <div class="work-copy">
             <p class="work-meta">프로토타입 · 2026. 10</p>
             <h3>SV STM32 데모용 시험보드</h3>
-            <p class="work-desc">스마트 음성안내기(SV) 개발에 사용한 STM32 데모용 시험보드입니다. STM32 보드와 브레드보드에 센서·통신 모듈을 배선해 데모 시연과 펌웨어 검증에 사용했습니다.</p>
+            <dl class="work-case">
+              <div class="case-row"><dt>문제<span>Challenge</span></dt><dd>스마트 음성안내기(SV) 개발 과정에서 센서·통신 모듈을 붙여 데모 시연과 펌웨어 검증을 할 시험 환경이 필요했습니다.</dd></div>
+              <div class="case-row"><dt>다룬 범위<span>Scope</span></dt><dd>STM32 보드와 브레드보드에 센서·통신 모듈을 배선한 STM32 데모용 시험보드를 구성했습니다.</dd></div>
+              <div class="case-row"><dt>결과<span>Result</span></dt><dd>데모 시연과 펌웨어 검증에 사용했습니다.</dd></div>
+            </dl>
             <ul class="tags">
               <li>STM32</li><li>시험보드</li><li>프로토타입</li><li>펌웨어 검증</li>
             </ul>
@@ -778,7 +812,11 @@
           <div class="work-copy">
             <p class="work-meta">자체 제품 · 2026. 10</p>
             <h3>Relay MQTT v2.1 (ESP32-C3 Modbus 8채널 릴레이 · 모바일 설정 웹 UI)</h3>
-            <p class="work-desc">ESP32-C3와 MAX485로 Modbus RTU 8채널 릴레이를 제어하는 MQTT 펌웨어입니다. 한 버스에 여러 모듈을 연결하면 부팅 시 주소를 스캔해 모듈 수와 채널 수(1/2/4/8채널)를 자동으로 파악하고, 모듈별 MQTT 토픽으로 상태를 주고받습니다. 스마트폰으로 <code>IPROTEK-SETUP</code> Wi-Fi에 접속해 설정 페이지(192.168.4.1)에서 공유기와 장치 ID·MQTT 브로커를 코드 수정 없이 설정하며, OLED 상태 표시와 Modbus 온습도 센서(SHT30) 수집도 지원합니다.</p>
+            <dl class="work-case">
+              <div class="case-row"><dt>문제<span>Challenge</span></dt><dd>Modbus 릴레이 모듈을 여러 개 연결해도 채널 구성을 코드 수정 없이 알아채고, 현장에서 스마트폰만으로 설정할 수 있어야 했습니다.</dd></div>
+              <div class="case-row"><dt>다룬 범위<span>Scope</span></dt><dd>ESP32-C3와 MAX485로 Modbus RTU 8채널 릴레이를 제어하는 MQTT 펌웨어를 개발했습니다. 부팅 시 버스 주소를 스캔해 모듈 수와 채널 수(1/2/4/8채널)를 자동으로 파악하고 모듈별 MQTT 토픽으로 상태를 주고받으며, <code>IPROTEK-SETUP</code> Wi-Fi 설정 페이지(192.168.4.1)에서 공유기와 장치 ID·MQTT 브로커를 설정합니다. OLED 상태 표시와 Modbus 온습도 센서(SHT30) 수집도 지원합니다.</dd></div>
+              <div class="case-row"><dt>결과<span>Result</span></dt><dd>8채널 릴레이 제어와 1/2/4/8채널 자동 인식, 코드 수정 없는 모바일 설정을 동작 확인했습니다.</dd></div>
+            </dl>
             <ul class="tags">
               <li>ESP32-C3</li><li>Modbus RTU</li><li>MQTT</li><li>8채널 릴레이</li><li>SHT30</li><li>OLED</li><li>캡티브 포털</li>
             </ul>
@@ -803,7 +841,11 @@
           <div class="work-copy">
             <p class="work-meta">조달 등록 장비 · 2024. 11</p>
             <h3>조달 등록 통합배선용 이더넷 유선 장비 · 광 장비 (내부 제어·전원·PoE 보드 개발)</h3>
-            <p class="work-desc">조달 등록된 통합배선용 이더넷 유선 장비와 광 장비의 내부 제어·전원·PoE 보드 개발 실적입니다. 이더넷 유선 장비는 메인·후면·PoE·전원 보드로, 광 장비는 메인·전원 I/O 보드로 구성되며, 내부 보드의 회로와 PCB를 개발했습니다.</p>
+            <dl class="work-case">
+              <div class="case-row"><dt>문제<span>Challenge</span></dt><dd>조달 등록된 통합배선용 이더넷 유선 장비와 광 장비에 들어가는 내부 제어·전원·PoE 보드가 필요했습니다.</dd></div>
+              <div class="case-row"><dt>다룬 범위<span>Scope</span></dt><dd>이더넷 유선 장비의 메인·후면·PoE·전원 보드와 광 장비의 메인·전원 I/O 보드, 내부 보드의 회로와 PCB를 개발했습니다.</dd></div>
+              <div class="case-row"><dt>결과<span>Result</span></dt><dd>내부 제어·전원·PoE 보드 개발을 마친 실적입니다.</dd></div>
+            </dl>
             <ul class="tags">
               <li>조달 등록</li><li>통합배선</li><li>이더넷 유선 장비</li><li>광 장비</li><li>PoE</li><li>내부 보드 개발</li>
             </ul>
@@ -821,6 +863,57 @@
         </article>
 
       </div>
+    </div>
+  </section>
+
+  <section id="deliverables" class="deliverables" aria-labelledby="deliverables-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">What You Get</p>
+        <h2 id="deliverables-title">함께 일하면 받는 것</h2>
+        <p>작업이 끝나면 장비만 넘기지 않습니다. 다음 담당자가 이어서 다룰 수 있도록 산출물을 정리해 드리고, 비밀유지와 납품 후 지원 방식도 미리 정합니다.</p>
+      </div>
+      <div class="deliver-grid">
+        <article class="deliver-card">
+          <div class="ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 8l9-5 9 5v8l-9 5-9-5V8Z"/>
+              <path d="M3 8l9 5 9-5M12 13v8"/>
+            </svg>
+          </div>
+          <h3>산출물</h3>
+          <ul class="deliver-list">
+            <li><b>소스코드</b> — 펌웨어·소프트웨어 원본</li>
+            <li><b>빌드 스크립트</b> — 같은 결과물을 다시 만들 수 있게</li>
+            <li><b>설계서</b> — 회로도·PCB·블록도</li>
+            <li><b>프로토콜·통신 명세</b> — 연동하는 쪽이 바로 붙을 수 있게</li>
+            <li><b>테스트 리포트</b> — 무엇을 어떻게 확인했는지</li>
+            <li><b>생산용 바이너리</b> — 양산에 바로 쓰는 최종 파일</li>
+          </ul>
+        </article>
+        <article class="deliver-card">
+          <div class="ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3Z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <h3>비밀유지(NDA)</h3>
+          <p>필요하면 비밀유지협약(NDA)을 먼저 체결한 뒤 상담·작업을 진행할 수 있습니다. 고객사명과 장비 정보는 공개 실적에도 적지 않는 것이 원칙입니다.</p>
+        </article>
+        <article class="deliver-card">
+          <div class="ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.7 6.3a4 4 0 0 0-5.4 5L3 17.6V21h3.4l6.3-6.3a4 4 0 0 0 5-5.4l-2.6 2.6-2.1-.7-.7-2.1 2.4-2.8Z"/>
+            </svg>
+          </div>
+          <h3>검수 후 보증·유지보수</h3>
+          <!-- {{확인 필요: 보증 기간·유지보수 조건 (기간·무상/유상 범위·응답 시간)}} 확정 전 수치 노출 금지 -->
+          <p>납품 후에도 동작 확인과 유지보수를 이어서 지원합니다. 보증 기간과 유지보수 범위는 프로젝트 성격에 맞춰 상담 때 함께 정합니다.</p>
+        </article>
+      </div>
+      <p class="deliver-note">산출물 제공 범위와 조건은 계약 내용에 따라 달라질 수 있습니다. 임베디드 제품 개발 경력 7년 이상.</p>
+      <!-- {{확인 필요: 완료 프로젝트 수·재의뢰 수}} 확정 전 통계 항목 노출 금지 -->
     </div>
   </section>
 
@@ -982,6 +1075,7 @@
 </main>
 
 <footer class="site-footer">
+  <!-- {{확인 필요: 사업자 정보}} 사업자등록번호·대표자·소재지·통신판매업 신고번호는 공개 동의 범위 확정 후 푸터에 기재 -->
   <div class="wrap">
     <span class="footer-brand">
       <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true">
