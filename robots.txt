@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /sales/
+Sitemap: https://chorokong.com/sitemap.xml
